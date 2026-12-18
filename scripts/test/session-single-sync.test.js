@@ -462,7 +462,7 @@ test('同步会话把整组都带到同一批账号时，组头按已连接画',
 // ===== 连接浮层：账号名与账号卡片同一口径，脱敏只跟账号页那个开关 =====
 function renderPopAccounts(options) {
   const code = [
-    sliceSource('    function looksOfficiallyMasked(value) {', '    // 卡片标题就是「账号备注」', 'looksOfficiallyMasked'),
+    sliceSource('    function looksOfficiallyMasked(value) {', '    // 卡片标题：备注优先，其次官方昵称', 'looksOfficiallyMasked'),
     sliceSource('    function accountDisplayName(account, masked) {', '    // 账号设置弹窗里的账号标识', 'accountDisplayName'),
     sliceSource('    function maskAccountName(name) {', '    function maskAccountId(v) {', 'maskAccountName'),
     sliceSource('    function maskAccountId(v) {', '    // 脱敏开关是账号页那一个', 'maskAccountId'),

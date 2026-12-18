@@ -862,7 +862,7 @@ test('连接图账号名与提示跟随账号页脱敏开关：未脱敏显示�
   assert.match(injectSource, /connGraphClip\(node\.label, 14\)/, '账号节点放开到 14 字，完整手机号不被截断');
 
   const code = [
-    sliceSource('    function looksOfficiallyMasked(value) {', '    // 卡片标题就是「账号备注」', 'looksOfficiallyMasked'),
+    sliceSource('    function looksOfficiallyMasked(value) {', '    // 卡片标题：备注优先，其次官方昵称', 'looksOfficiallyMasked'),
     sliceSource('    function accountDisplayName(account, masked) {', '    // 账号设置弹窗里的账号标识', 'accountDisplayName'),
     sliceSource('    function maskAccountName(name) {', '    function maskAccountId(v) {', 'maskAccountName'),
     sliceSource('    function maskAccountId(v) {', '    // 脱敏开关是账号页那一个', 'maskAccountId'),

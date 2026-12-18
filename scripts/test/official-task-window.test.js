@@ -172,11 +172,12 @@ test('优先用账号卡片的口径，备注与手机号按本地账号取', ()
   }];
   const plain = renderWindow({ groups, localAccounts, mask: '0' });
   assert.match(plain.list, /工作号/, '未脱敏时备注照原样显示');
-  assert.match(plain.list, /13800001111/, '没有备注时显示手机号');
+  assert.match(plain.list, /个人号/, '有昵称时优先显示昵称');
+  assert.doesNotMatch(plain.list, /13800001111/, '昵称可用时手机号不顶到名称上');
   assert.doesNotMatch(plain.list, /151\*\*\*\*6231/, '官方脱敏昵称不顶到名称上');
   const masked = renderWindow({ groups, localAccounts, mask: '1' });
   assert.match(masked.list, /工\*号/, '备注按姓名规则脱敏');
-  assert.match(masked.list, /138\*\*\*\*1111/, '手机号按账号规则脱敏');
+  assert.match(masked.list, /个\*号/, '昵称按姓名规则脱敏');
 });
 
 test('官方已脱敏的昵称不会被再脱一层', () => {

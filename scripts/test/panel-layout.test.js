@@ -94,15 +94,14 @@ test('账号卡片行高必须压到「标题 22px + 摘要 17px + 进度条 5px
   assert.match(mi, /line-height:1\.35/, '摘要行行高必须收紧，否则压缩的字节会被行高吃掉');
 });
 
-// 账号标题：备注优先，没有备注时显示手机号。
-// 历史缺陷：标题只认 WorkBuddy 昵称——没备注时既不看手机号，备注保存后标题也不刷新，
-// 用户点开「账号备注」写完却什么都没变。
-test('账号标题必须「备注优先、没有备注显示手机号」', () => {
+// 账号标题：备注优先，其次官方昵称，没有可用昵称时才显示手机号。
+// 历史缺陷：手机号排在昵称之前，账号有手机号时同步回来的昵称永远顶不到标题上。
+test('账号标题必须「备注优先、其次昵称、缺省显示手机号」', () => {
   const start = injectSource.indexOf('function accountDisplayName');
   assert.notEqual(start, -1, '账号标题必须由 accountDisplayName 统一产出');
   const fn = injectSource.slice(start, start + 1200);
   assert.match(fn, /var note = String\(account\.note \|\| ''\)\.trim\(\);/, '标题要读账号备注');
-  assert.match(fn, /var label = note \|\| phone/, '备注优先，其次手机号');
+  assert.match(fn, /var label = note \|\| nickname \|\| phone/, '备注优先，其次昵称，缺省手机号');
   assert.match(fn, /looksOfficiallyMasked\(nickname\)/, '官方脱敏昵称不能顶到标题上');
   assert.match(injectSource, /nameEl\.textContent = accountDisplayName\(updated, state\.mask\)/,
     '保存备注后标题要立即跟着变');

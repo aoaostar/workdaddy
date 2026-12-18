@@ -25829,7 +25829,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       pop.style.top = Math.round(top) + 'px';
       pop.style.visibility = '';
     }
-    // 浮层里的账号名与账号卡片同一口径：备注 > 手机号 > 昵称，官方已经脱敏的昵称
+    // 浮层里的账号名与账号卡片同一口径：备注 > 昵称 > 手机号，官方已经脱敏的昵称
     // 不顶到名称上。脱敏只认账号页那个眼睛，没点就显示明文全称。
     function sessPopAccountLabel(account) {
       return resolveAccountLabel(account, account && (account.nickname || account.uid));
@@ -29840,7 +29840,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
     function officialTaskAccountLabel(uid) {
       var masked = accountMaskOn();
-      // 与账号卡片同一口径：本地账号里备注优先、其次手机号，官方脱敏昵称不顶到
+      // 与账号卡片同一口径：本地账号里备注优先、其次昵称，官方脱敏昵称不顶到
       // 名称上；这里拿不到本地账号时才退回官方任务的账号表。
       var local = null;
       var localList = sessionsState.accounts || [];
@@ -41247,17 +41247,16 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       return /\d{2,4}\*{2,}\d{2,4}/.test(String(value == null ? '' : value).trim());
     }
 
-    // 卡片标题就是「账号备注」：备注优先，没有备注时显示手机号。
-    // 昵称是 WorkBuddy 自带的展示名，可能为空、被官方脱敏，或者几个账号同名，
-    // 只作为没有手机号（国际版）时的兜底，避免标题变成一串看不出是谁的 uid。
+    // 卡片标题：备注优先，其次官方昵称，缺省才回落手机号（手机号另有摘要行单独展示）。
+    // 昵称取钥失败的占位串、官方脱敏串（155****3520）不是可用昵称，继续回落到手机号/UIN/uid。
     function accountDisplayName(account, masked) {
       account = account || {};
       var note = String(account.note || '').trim();
       var nickname = String(account.nickname || '').trim();
       // 取钥失败时的占位串不是昵称：按缺失处理，回落到手机号/UIN/uid。
-      if (nickname === '(已加密)') nickname = '';
+      if (nickname === '(已加密)' || looksOfficiallyMasked(nickname)) nickname = '';
       var phone = String(account.phone || '').trim();
-      var label = note || phone || (looksOfficiallyMasked(nickname) ? '' : nickname) ||
+      var label = note || nickname || phone ||
         String(account.uin || '').trim() || String(account.uid || '').trim() || '(未命名)';
       if (!masked) return label;
       // 手机号按账号规则脱敏（155****3520）；备注/昵称仍按姓名规则脱敏。
@@ -41378,7 +41377,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
 
     // 账号显示名与脱敏的唯一出口：账号页以外的页面、浮层、连接图、下拉、提示气泡都走它。
-    // 有本地资料按账号卡片口径（备注 > 手机号 > 昵称，官方脱敏串不顶名），没有资料退回
+    // 有本地资料按账号卡片口径（备注 > 昵称 > 手机号，官方脱敏串不顶名），没有资料退回
     // 传入昵称；是否脱敏只认账号页那颗眼睛（accountMaskOn），别处不另存开关。
     // 官方脱敏串在未脱敏时也不该顶到名字上：有本地手机号就显示完整手机号。
     function resolveAccountLabel(account, fallbackName) {
@@ -41390,7 +41389,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         return accountMaskOn() ? maskAccountLabel(plain) : plain;
       }
       var masked = accountMaskOn();
-      var fields = [account.note, account.phone, account.nickname, fallbackName];
+      var fields = [account.note, account.nickname, account.phone, fallbackName];
       var label = '';
       for (var i = 0; i < fields.length; i++) {
         var value = String(fields[i] == null ? '' : fields[i]).trim();
