@@ -49,14 +49,16 @@ test('账号卡片四项信息共用一行且行高收紧', () => {
   assert.match(cssRule('.wbs-phone-cell'), /margin-right:auto/);
   assert.match(cssRule('.wbs-mi'), /line-height:1\.35/);
 });
-test('账号标题备注优先显示手机号，设置弹窗不显示原始 uid', () => {
+// 账号标题：备注优先，其次官方昵称，没有可用昵称时才显示手机号。
+test('账号标题必须「备注优先、其次昵称、缺省显示手机号」，设置弹窗不显示原始 uid', () => {
   const start = injectSource.indexOf('function accountDisplayName');
   assert.notEqual(start, -1);
   const fn = injectSource.slice(start, start + 1200);
-  assert.match(fn, /var note = String\(account\.note \|\| ''\)\.trim\(\);/);
-  assert.match(fn, /var label = note \|\| phone/);
-  assert.match(fn, /looksOfficiallyMasked\(nickname\)/);
-  assert.match(injectSource, /nameEl\.textContent = accountDisplayName\(updated, state\.mask\)/);
+  assert.match(fn, /var note = String\(account\.note \|\| ''\)\.trim\(\);/, '标题要读账号备注');
+  assert.match(fn, /var label = note \|\| nickname \|\| phone/, '备注优先，其次昵称，缺省手机号');
+  assert.match(fn, /looksOfficiallyMasked\(nickname\)/, '官方脱敏昵称不能顶到标题上');
+  assert.match(injectSource, /nameEl\.textContent = accountDisplayName\(updated, state\.mask\)/,
+    '保存备注后标题要立即跟着变');
   const personaStart = injectSource.indexOf('function personaSourceLabel');
   assert.notEqual(personaStart, -1);
   assert.match(injectSource, /personaSourceLabel\(source\)/);

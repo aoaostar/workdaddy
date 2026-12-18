@@ -77,9 +77,13 @@ test('脱敏跟随账号页开关，优先本地账号口径，官方脱敏不�
   ];
   const groups = [{ id: 'g3', name: '任务', scope: 'per-account', rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0', accounts: [{ uid: 'u1' }, { uid: 'u2' }] }];
   const plain = renderWindow({ groups, localAccounts, mask: '0' }).list;
-  assert.match(plain, /工作号/); assert.match(plain, /13800001111/); assert.doesNotMatch(plain, /151\*\*\*\*6231/);
+  assert.match(plain, /工作号/, '未脱敏时备注照原样显示');
+  assert.match(plain, /个人号/, '有昵称时优先显示昵称');
+  assert.doesNotMatch(plain, /13800001111/, '昵称可用时手机号不顶到名称上');
+  assert.doesNotMatch(plain, /151\*\*\*\*6231/, '官方脱敏昵称不顶到名称上');
   const masked = renderWindow({ groups, localAccounts, mask: '1' }).list;
-  assert.match(masked, /工\*号/); assert.match(masked, /138\*\*\*\*1111/);
+  assert.match(masked, /工\*号/, '备注按姓名规则脱敏');
+  assert.match(masked, /个\*号/, '昵称按姓名规则脱敏');
 
   const once = [{ id: 'g2', name: '任务', scope: 'once', scheduleType: 'once', scheduledAt: Date.UTC(2026, 11, 14, 1, 0), accounts: [{ uid: 'u9' }] }];
   assert.match(renderWindow({ groups: once, accounts: [{ uid: 'u9', name: '178****2089' }], mask: '1' }).list, /178\*\*\*\*2089/);
