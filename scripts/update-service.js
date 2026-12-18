@@ -62,11 +62,9 @@ function linuxDebArch(arch) {
 const ALLOWED_ASSET_HOSTS = new Set([
   'github.com',
   'api.github.com',
-  'gitee.com',
 ]);
 const ALLOWED_ASSET_HOST_SUFFIXES = [
   '.githubusercontent.com',
-  '.gitee.com',
 ];
 
 function isAllowedAssetHost(hostname) {
@@ -330,14 +328,14 @@ function verifySha256(bufferOrPath, expectedHex) {
   return digest === expected;
 }
 
-// 仅允许 GitHub / Gitee 官方下载链路的 https 地址。
+// 仅允许 GitHub 官方下载链路的 https 地址。
 function validateAssetUrl(url) {
   try {
     const parsed = new URL(String(url == null ? '' : url));
     if (parsed.protocol !== 'https:') return false;
     if (parsed.username || parsed.password) return false;
     if (parsed.port && parsed.port !== '443') return false;
-    // Release 资产会重定向到 GitHub/Gitee 控制的 CDN；只接受官方子域，
+    // Release 资产会重定向到 GitHub 控制的 CDN；只接受官方子域，
     // 避免放行任意第三方域名。
     return isAllowedAssetHost(parsed.hostname);
   } catch (_) {

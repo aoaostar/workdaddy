@@ -370,4 +370,21 @@ test('恢复正文对齐按迁移形状判定并逐条复核，失败时阻断',
   assert.equal((await ok.sandbox.align()).moved, 1);
 });
 
+test('更新源与仓库链接、安装器、文档统一指向本仓库 GitHub', () => {
+  const readRoot = (rel) => fs.readFileSync(path.join(__dirname, '..', '..', rel), 'utf8').replace(/^\uFEFF/, '');
+  const repoFiles = [
+    'README.md', 'NOTICE', 'scripts/win/workdaddy.iss', 'scripts/systemd-install-linux.sh',
+    'scripts/build-linux-deb.sh', '.github/workflows/release-windows.yml', '.github/workflows/macos-rerun.yml',
+  ];
+  for (const rel of repoFiles) assert.doesNotMatch(readRoot(rel), /M87shaonv|M87monster|workdaddy-M87/, rel);
+  assert.doesNotMatch(daemonSource, /M87shaonv|M87monster|workdaddy-M87|UPDATE_GITEE_REPO/, '更新检查不能关联旧仓库或 Gitee');
+  assert.match(daemonSource, /WBSWITCH_UPDATE_REPO \|\| 'aoaostar\/workdaddy'/, 'GitHub 更新源必须是本仓库');
+  assert.match(daemonSource, /const UPDATE_SOURCE_EMPTY_COOLDOWN = 6 \* 3600 \* 1000;/, '404 源需要冷却窗口');
+  assert.match(daemonSource, /updateSourceCooldowns\[source\.id\] = Date\.now\(\) \+ UPDATE_SOURCE_EMPTY_COOLDOWN/);
+  assert.match(readRoot('README.md'), /https:\/\/github\.com\/aoaostar\/workdaddy/, 'README 必须指向本仓库');
+  assert.match(readRoot('README.md'), /AGENTS\.md/, 'README 必须说明自动编译提交约定');
+  assert.match(readRoot('scripts/win/workdaddy.iss'), /AppUrl "https:\/\/github\.com\/aoaostar\/workdaddy"/);
+  assert.match(readRoot('.github/workflows/release-windows.yml'), /github\.token/);
+});
+
 

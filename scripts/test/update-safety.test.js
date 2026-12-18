@@ -48,7 +48,7 @@ function loadDownloader(https) {
     fs, path, URL,
     require: (name) => { assert.equal(name, 'https'); return https; },
     DAEMON_VERSION: 'test', UPDATE_STALL_TIMEOUT: 90000, UPDATE_MAX_DOWNLOAD_BYTES: 500 * 1024 * 1024,
-    validateAssetUrl: (value) => /^https:\/\/([a-z]+\.)?(github\.com|githubusercontent\.com|gitee\.com)\//.test(value),
+    validateAssetUrl: (value) => /^https:\/\/([a-z]+\.)?(github\.com|githubusercontent\.com)\//.test(value),
   };
   vm.createContext(sandbox);
   vm.runInContext(downloaderSource + '\nthis.download = downloadUrlToFile;', sandbox);
@@ -170,7 +170,7 @@ test('共享下载器只跟随白名单重定向，限制体积并清理残留',
   }
   for (const [url, expected] of [
     ['https://api.github.com/repos/a/b', true], ['https://objects.githubusercontent.com/x.zip', true],
-    ['https://gitee.com/a/b.zip', true], ['https://files.gitee.com/a.zip', true],
+    ['https://gitee.com/a/b.zip', false], ['https://files.gitee.com/a.zip', false],
     ['https://evil.example.com/payload.zip', false], ['http://github.com/a.zip', false],
     ['https://github.com:8443/a.zip', false], ['https://user:pass@github.com/a.zip', false]])
     assert.equal(S.validateAssetUrl(url), expected, url);
@@ -253,6 +253,9 @@ test('恢复与安装前核对安装包身份，缺可信 SHA-256 拒绝安装',
   assert.match(daemon, /semverCompare\(cachedLatest, DAEMON_VERSION\) <= 0\) return false;/, '恢复包版本必须高于当前版本');
   assert.doesNotMatch(daemon, /updatePrefix \+ `Setup-/, '安装前核对不能写死小写包名前缀');
   assert.doesNotMatch(daemon, /Gitee 镜像未提供 SHA-256 跳过完整性校验/);
+  assert.doesNotMatch(daemon, /WBSWITCH_GITEE_REPO|UPDATE_GITEE_REPO/, '不得保留 Gitee 镜像源变量');
+  assert.doesNotMatch(readSource('update-service.js'), /gitee\.com/, '更新白名单不得包含 Gitee');
+  assert.match(daemon, /const UPDATE_SOURCES = \[\s*\{ id: 'github'/, '唯一更新源必须是 GitHub');
   const applyBlock = daemon.slice(daemon.indexOf('async function applyUpdateWindowsInternal'));
   assert.match(applyBlock, /restoreDownloadedUpdateState\(\);/, '安装入口发现内存态缺失时必须先从磁盘恢复');
   const hashBlock = daemon.slice(daemon.indexOf('// 安装前复核哈希'), daemon.indexOf('// 复用安装目录内已有的 apply-update.ps1'));
@@ -390,45 +393,4 @@ test('轻量更新包构建与发布流水线校验', () => {
   assert.match(workflow, /Runtime-\$version\.zip/);
   assert.match(workflow, /scripts\/runtime\/node\/node\.exe/);
   assert.match(workflow, /release\/windows\/\*-Runtime-\*\.zip/);
-});
-
-// 本仓库的更新源统一指向 aoaostar/workdaddy；Gitee 镜像暂时没有 Release 时接口返回 404，
-// 进入 6 小时静默冷却，避免每次启动刷「检查更新失败」。
-test('更新源只指向本仓库，404 静默冷却且不参与源全不可用判定', () => {
-  assert.match(daemon, /WBSWITCH_UPDATE_REPO \|\| 'aoaostar\/workdaddy'/, 'GitHub 更新源必须是本仓库 aoaostar/workdaddy');
-  assert.match(daemon, /WBSWITCH_GITEE_REPO \|\| 'aoaostar\/workdaddy'/, 'Gitee 镜像默认必须是本仓库同名仓库');
-  assert.doesNotMatch(daemon, /M87shaonv|M87monster|workdaddy-M87/, '更新检查不能再关联旧仓库');
-  assert.match(daemon, /const UPDATE_SOURCE_EMPTY_COOLDOWN = 6 \* 3600 \* 1000;/, '404 源需要冷却窗口');
-  assert.match(daemon, /function isUpdateSourceEmpty\(error\)/, '404 必须单独分类');
-  assert.match(daemon, /updateDebug\('check-source-empty'/, '404 只记录调试日志，不写失败日志');
-  assert.match(daemon, /updateSourceCooldowns\[source\.id\] = Date\.now\(\) \+ UPDATE_SOURCE_EMPTY_COOLDOWN/, '404 后必须记住并跳过该源');
-  assert.match(daemon, /sourceCooldowns: updateSourceCooldowns/, '冷却状态要随缓存落盘');
-  assert.match(daemon, /for \(const candidate of candidates\) \{\n\s*if \(candidate && candidate\.source\) delete updateSourceCooldowns\[candidate\.source\.id\];/,
-    '所有正常返回 Release 的源都必须解除冷却（不能只解除最终被选中的那个）');
-});
-
-test('仓库链接、安装器与发布脚本统一指向本仓库', () => {
-  const repoFiles = [
-    'README.md',
-    'NOTICE',
-    'scripts/win/workdaddy.iss',
-    'scripts/systemd-install-linux.sh',
-    'scripts/build-linux-deb.sh',
-    'scripts/gitee-publish-local.js',
-    'scripts/gitee-release-sync.js',
-    '.github/workflows/release-windows.yml',
-    '.github/workflows/macos-rerun.yml',
-  ];
-  for (const rel of repoFiles) {
-    assert.doesNotMatch(
-      readSource('..', ...rel.split('/')),
-      /M87shaonv|M87monster|workdaddy-M87/,
-      rel + ' 不能残留旧仓库地址'
-    );
-  }
-  assert.match(readSource('..', 'README.md'), /https:\/\/github\.com\/aoaostar\/workdaddy/, 'README 必须指向本仓库');
-  assert.match(readSource('..', 'README.md'), /AGENTS\.md/, 'README 必须说明自动编译提交约定');
-  assert.match(readSource('win', 'workdaddy.iss'), /AppUrl "https:\/\/github\.com\/aoaostar\/workdaddy"/, '安装器主页必须指向本仓库');
-  assert.match(readSource('gitee-publish-local.js'), /GITHUB_REPO = 'aoaostar\/workdaddy'/, 'Gitee 发布必须读取本仓库 Release');
-  assert.match(readSource('..', '.github', 'workflows', 'release-windows.yml'), /github\.token/, '发布流水线必须使用当前仓库令牌');
 });

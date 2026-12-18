@@ -98,7 +98,7 @@ test('PowerShell 下载包装层拒绝半截续传成功假象，按退出码决
         return child;
       };
       const sb = transportSandbox({ spawn: fakeSpawn });
-      const settled = await sb.api.downloadUrlToFilePowerShell('https://gitee.com/a.exe', dest, { maxBytes: 1000 })
+      const settled = await sb.api.downloadUrlToFilePowerShell('https://github.com/a.exe', dest, { maxBytes: 1000 })
         .then((value) => ({ ok: true, value }), (error) => ({ ok: false, error }));
       return { dest, settled, kept: fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : null };
     };
@@ -133,7 +133,7 @@ test('PowerShell 下载子进程停滞被 JS 看门狗掐断，保留 .part 并�
     const sb = transportSandbox({ spawn: fakeSpawn });
     const startedAt = Date.now();
     await assert.rejects(
-      sb.api.downloadUrlToFilePowerShell('https://gitee.com/a.exe', dest, { resume: true, stallTimeoutMs: 600 }),
+      sb.api.downloadUrlToFilePowerShell('https://github.com/a.exe', dest, { resume: true, stallTimeoutMs: 600 }),
       /下载停滞超过/
     );
     assert.equal(killed, true, '停滞超时必须杀掉 PowerShell 子进程');
@@ -144,18 +144,19 @@ test('PowerShell 下载子进程停滞被 JS 看门狗掐断，保留 .part 并�
   }
 });
 
-test('手动下载发布页地址校验与回退：只认官方 /releases 路径，默认给国内可达的 Gitee', () => {
+test('手动下载发布页地址校验与回退：只认 GitHub /releases 路径，默认回退本仓库发布页', () => {
   const fnSrc = slice(daemon, 'function releasePageUrlOf', 'function httpsGetPowerShell');
-  const sb = { URL, UPDATE_REPO: 'M87shaonv/workdaddy-M87', UPDATE_GITEE_REPO: 'M87monster/workdaddy-M87' };
+  const sb = { URL, UPDATE_REPO: 'aoaostar/workdaddy' };
   vm.createContext(sb);
   vm.runInContext(fnSrc + '\nthis.f = releasePageUrlOf;', sb);
-  assert.equal(sb.f('https://github.com/M87shaonv/workdaddy-M87/releases/tag/v5.2.0.21', 'github'),
-    'https://github.com/M87shaonv/workdaddy-M87/releases/tag/v5.2.0.21');
-  assert.equal(sb.f('https://gitee.com/M87monster/workdaddy-M87/repository/archive/v5.2.0.21.zip', 'gitee'),
-    'https://gitee.com/M87monster/workdaddy-M87/releases', '源码包地址不能当发布页');
-  assert.equal(sb.f('https://evil.example.com/releases', 'gitee'), 'https://gitee.com/M87monster/workdaddy-M87/releases');
-  assert.equal(sb.f(null, null), 'https://gitee.com/M87monster/workdaddy-M87/releases');
-  assert.equal(sb.f('http://gitee.com/M87monster/workdaddy-M87/releases', 'github'), 'https://github.com/M87shaonv/workdaddy-M87/releases');
+  const fallback = 'https://github.com/aoaostar/workdaddy/releases';
+  assert.equal(sb.f('https://github.com/aoaostar/workdaddy/releases/tag/v5.2.0.21'),
+    'https://github.com/aoaostar/workdaddy/releases/tag/v5.2.0.21');
+  assert.equal(sb.f('https://github.com/aoaostar/workdaddy/archive/refs/tags/v5.2.0.21.zip'), fallback, '非发布页路径必须回退');
+  assert.equal(sb.f('https://evil.example.com/releases'), fallback);
+  assert.equal(sb.f('https://gitee.com/aoaostar/workdaddy/releases'), fallback, 'Gitee 地址不再接受');
+  assert.equal(sb.f(null), fallback);
+  assert.equal(sb.f('http://github.com/aoaostar/workdaddy/releases'), fallback);
 });
 
 const MOCK_CS = `
@@ -180,7 +181,7 @@ public class MockReq {
   public void AddRange(long n) {}
   static byte[] B(string s) { return Encoding.UTF8.GetBytes(s); }
   public object GetResponse() {
-    if (Url.Contains("/chain")) return new MockResp(302, "https://gitee.com/attach/9", B("<html><body>You are being <a href=\\"x\\">redirected</a>.</body></html>"), null);
+    if (Url.Contains("/chain")) return new MockResp(302, "https://github.com/attach/9", B("<html><body>You are being <a href=\\"x\\">redirected</a>.</body></html>"), null);
     if (Url.Contains("/attach/9")) return new MockResp(302, "/cdn/pkg?token=1", new byte[0], null);
     if (Url.Contains("/cdn/pkg") || Url.Contains("objects.githubusercontent.com/o/a")) return new MockResp(200, null, B("REAL-PACKAGE-CONTENT"), null);
     if (Url.Contains("/gh")) return new MockResp(302, "https://objects.githubusercontent.com/o/a", new byte[0], null);
@@ -221,15 +222,15 @@ test('真实 Windows PowerShell 通道跳过 302 HTML/空响应体、守住白�
       (error) => ({ ok: false, error, exists: fs.existsSync(path.join(dir, name)) })
     );
   const [chain, gh, evil, noloc, trunc] = await Promise.all([
-    dl('chain.exe', 'https://gitee.com/chain'),
+    dl('chain.exe', 'https://github.com/chain'),
     dl('gh.exe', 'https://github.com/gh'),
     dl('evil.exe', 'https://github.com/evil'),
     dl('noloc.exe', 'https://github.com/noloc'),
-    dl('trunc.exe', 'https://gitee.com/trunc'),
+    dl('trunc.exe', 'https://github.com/trunc'),
   ]);
   assert.equal(chain.ok, true, chain.error && chain.error.message);
   assert.deepEqual([chain.text, chain.value.size, chain.value.resumed], ['REAL-PACKAGE-CONTENT', 20, false],
-    'Gitee 连续两次不抛异常 302（HTML 体→相对跳转→空体）必须跟到真实包体');
+    '连续两次不抛异常 302（HTML 体→相对跳转→空体）必须跟到真实包体');
   assert.equal(gh.ok, true, gh.error && gh.error.message);
   assert.deepEqual([gh.text, gh.value.size], ['REAL-PACKAGE-CONTENT', 20], 'GitHub 302 空响应体不能被当空文件报错');
   assert.deepEqual([evil.ok, evil.exists, /白名单/.test(evil.error.message)], [false, false, true], '非白名单跳转必须在写盘前拒绝');
@@ -242,13 +243,13 @@ test('真实 Windows PowerShell 通道跳过 302 HTML/空响应体、守住白�
 });
 
 function downloadInternalSandbox(dir, assetName, goodBytes, behavior) {
-  const urlGitee = 'https://gitee.com/o/r/releases/download/v5.2.0.21/' + assetName;
+  const urlFirst = 'https://github.com/o/primary/releases/download/v5.2.0.21/' + assetName;
   const urlGithub = 'https://github.com/o/r/releases/download/v5.2.0.21/' + assetName;
-  const checksumsUrl = 'https://gitee.com/o/r/releases/download/v5.2.0.21/SHA256SUMS.txt';
+  const checksumsUrl = 'https://github.com/o/r/releases/download/v5.2.0.21/SHA256SUMS.txt';
   const updateState = {
-    status: 'idle', assetName, dmgUrl: urlGitee, dmgSize: goodBytes.length, assetSha256: hashOf(goodBytes),
+    status: 'idle', assetName, dmgUrl: urlFirst, dmgSize: goodBytes.length, assetSha256: hashOf(goodBytes),
     dmgSha256: hashOf(goodBytes), checksumsUrl, downloaded: false, verified: false, packagePath: null,
-    mirrors: [{ source: 'gitee', assetName, url: urlGitee, checksumsUrl }, { source: 'github', assetName, url: urlGithub, checksumsUrl }],
+    mirrors: [{ source: 'primary', assetName, url: urlFirst, checksumsUrl }, { source: 'github', assetName, url: urlGithub, checksumsUrl }],
   };
   const calls = [];
   const fnSrc = slice(daemon, 'async function downloadUpdateWindowsInternal', 'function applyUpdateWindows');
@@ -264,7 +265,7 @@ function downloadInternalSandbox(dir, assetName, goodBytes, behavior) {
   };
   vm.createContext(sandbox);
   vm.runInContext(mirrorSrc + '\n' + fnSrc + '\nthis.run = downloadUpdateWindowsInternal;', sandbox);
-  return { run: sandbox.run, calls, updateState, urlGitee, urlGithub };
+  return { run: sandbox.run, calls, updateState, urlFirst, urlGithub };
 }
 
 test('某镜像返回 302 HTML 导致 SHA-256 不符时删脏卷并换下一个镜像，不终结整次更新', async (t) => {
@@ -273,7 +274,7 @@ test('某镜像返回 302 HTML 导致 SHA-256 不符时删脏卷并换下一个�
   const good = Buffer.from('VALID-INSTALLER-BYTES-FOR-5.2.0.21');
   const htmlPart = '<html><body>You are being redirected</body></html>';
   const first = downloadInternalSandbox(dir, assetName, good, async (url, dest, attempt) => {
-    if (attempt === 1) { assert.ok(url.includes('gitee.com')); fs.writeFileSync(dest, htmlPart); return { size: htmlPart.length }; }
+    if (attempt === 1) { assert.ok(url.includes('/o/primary/')); fs.writeFileSync(dest, htmlPart); return { size: htmlPart.length }; }
     assert.equal(fs.existsSync(dest), false, '哈希不符的毒化 .part 必须在重试前删除，不能带着 170 字节 HTML 续传');
     assert.ok(url.includes('github.com'), '第二次必须换到 GitHub 镜像');
     fs.writeFileSync(dest, good);
@@ -286,7 +287,7 @@ test('某镜像返回 302 HTML 导致 SHA-256 不符时删脏卷并换下一个�
   assert.equal(first.calls.length, 2);
 
   const second = downloadInternalSandbox(path.join(dir, 'case-network-fail'), assetName, good, async (url, dest) => {
-    if (url.includes('gitee.com')) throw new Error('下载失败 HTTP 503');
+    if (url.includes('/o/primary/')) throw new Error('下载失败 HTTP 503');
     fs.writeFileSync(dest, good);
     return { size: good.length };
   });
@@ -305,17 +306,17 @@ test('更新面板手动下载入口只打开官方 Release 页，直接失败�
   };
   vm.createContext(sandbox);
   vm.runInContext(uiSrc + '\nthis.ui = { rememberUpdateReleaseUrl, showUpdateManualButton, openUpdateReleasePage };', sandbox);
-  // 未拿到任何 releaseUrl 时直接点手动下载：默认打开国内可达的 Gitee 发布页。
+  // 未拿到任何 releaseUrl 时直接点手动下载：默认打开本仓库 GitHub 发布页。
   sandbox.ui.openUpdateReleasePage();
-  assert.equal(opened[0].body.url, 'https://gitee.com/M87monster/workdaddy-M87/releases');
+  assert.equal(opened[0].body.url, 'https://github.com/aoaostar/workdaddy/releases');
   sandbox.ui.showUpdateManualButton(true);
   assert.equal(manualBtn.style.display, '');
-  sandbox.ui.rememberUpdateReleaseUrl('https://gitee.com/M87monster/workdaddy-M87/releases/tag/v5.2.0.21');
+  sandbox.ui.rememberUpdateReleaseUrl('https://gitee.com/aoaostar/workdaddy/releases');
   sandbox.ui.rememberUpdateReleaseUrl('https://evil.example.com/release');
-  sandbox.ui.rememberUpdateReleaseUrl('https://github.com/M87shaonv/workdaddy-M87/archive/refs/tags/v5.2.0.21.zip');
+  sandbox.ui.rememberUpdateReleaseUrl('https://github.com/aoaostar/workdaddy/releases/tag/v5.2.0.21');
   sandbox.ui.openUpdateReleasePage();
   assert.equal(opened[1].endpoint, '/api/open-url');
-  assert.equal(opened[1].body.url, 'https://gitee.com/M87monster/workdaddy-M87/releases/tag/v5.2.0.21');
+  assert.equal(opened[1].body.url, 'https://github.com/aoaostar/workdaddy/releases/tag/v5.2.0.21');
   sandbox.ui.showUpdateManualButton(false);
   assert.equal(manualBtn.style.display, 'none');
 
