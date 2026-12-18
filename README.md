@@ -6,7 +6,7 @@ WorkDaddy 是面向 WorkDaddy（WorkBuddy）、WorkDaddy AI（WorkBuddy AI）、
 
 - 仓库：<https://github.com/aoaostar/workdaddy>
 - 问题反馈：<https://github.com/aoaostar/workdaddy/issues>
-- 当前版本：`5.2.0.13`（`DAEMON_BUILD_ID = release-5.2.0.13-official-space-groups`）
+- 当前版本：`5.2.0.14`（`DAEMON_BUILD_ID = release-5.2.0.14-github-only-source`）
 - 产品：`workbuddy-cn`（WorkDaddy）、`workbuddy-ai`（WorkDaddy AI）、`codebuddy-cn`（CodeDaddy CN）、`codebuddy-intl`（CodeDaddy）
 - 源码：`scripts/` 是唯一运行时来源；核心逻辑使用 Node.js 与浏览器端 JavaScript，原生启动器使用 Go，打包脚本使用 PowerShell、Inno Setup 与 Shell
 - 平台：Windows 10/11、macOS 11+、Linux amd64 / arm64
@@ -62,7 +62,7 @@ WorkDaddy 是面向 WorkDaddy（WorkBuddy）、WorkDaddy AI（WorkBuddy AI）、
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\workdaddy-Setup-5.2.0.13.exe -Algorithm SHA256
+Get-FileHash .\workdaddy-Setup-5.2.0.14.exe -Algorithm SHA256
 ```
 
 ```bash
@@ -351,7 +351,7 @@ git config core.hooksPath .githooks
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows-native.ps1
 
 # 四个产品全量构建（需要 Git Bash、Inno Setup 6、Python、Go）
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-win-release.ps1 -Version 5.2.0.13
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-win-release.ps1 -Version 5.2.0.14
 
 # 只打一个产品的便携包（不清理 release/）
 WORKDADDY_BUILD_PROFILE=codebuddy-cn bash scripts/build-win-zip.sh
@@ -368,7 +368,7 @@ bash scripts/build-mac-dmg.sh
 - **自动编译并提交**：每次修改后都必须自动执行语法检查、门禁、单元测试与可用的编译/构建步骤，全部通过后立即提交并推送到本仓库；具体流程与工具链缺失时的处理方式见 `AGENTS.md`。
 - `release/` 是产物目录，修改必须落在 `scripts/` 后重新构建。全量构建会先清理旧产物，单产品打包默认不清场。
 - 界面文案只写状态、数值和操作，不写机制解释；`scripts/test/build-and-bridge.test.js` 会检查新增文案，英文翻译同步写入 `scripts/inject.js` 的 `WBS_I18N_EN`。
-- 版本发布说明写在 `docs/releases/v<版本>.md`，并须遵循统一格式：一级标题为版本号（如 `# v5.2.0.13`），其下依次且仅含 `## 更新` 与 `## 修复` 两个板块，内容只写本次变更；格式不符时发布流水线会拒绝该文件并中止发布。发布流水线检测到该文件且格式正确时，会优先将它作为 GitHub Release 的说明正文，缺失或内容为空时沿用 GitHub 自动生成的说明。
+- 版本发布说明写在 `docs/releases/v<版本>.md`，并须遵循统一格式：一级标题为版本号（如 `# v5.2.0.14`），其下依次且仅含 `## 更新` 与 `## 修复` 两个板块，内容只写本次变更；格式不符时发布流水线会拒绝该文件并中止发布。发布流水线检测到该文件且格式正确时，会优先将它作为 GitHub Release 的说明正文，缺失或内容为空时沿用 GitHub 自动生成的说明。
 - 发布流水线只发布 GitHub Release，不使用任何镜像仓库或第三方发布渠道。
 - 仓库与更新检查、安装器链接、发布脚本统一指向本仓库 `aoaostar/workdaddy`，不要引入旧仓库或第三方仓库地址。
 - `scripts/node_modules/ws` 是唯一内置依赖。新增依赖时同时提交 `package.json` 和锁文件。
