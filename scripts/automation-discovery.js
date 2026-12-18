@@ -9,7 +9,7 @@ const { SCHEMA_VERSION } = require('./automation');
 const { stableVersion } = require('./automation-compatibility');
 
 const DISCOVERY_MARKER = 'WorkDaddyAutomationRepository';
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const PAGE_SIZE = 100;
 const MAX_REPOSITORIES = 1000;
@@ -17,7 +17,6 @@ const MAX_TASKS_PER_REPOSITORY = 200;
 const MAX_TASK_BYTES = 1024 * 1024;
 const MAX_JSON_BYTES = 5 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 15000;
-const GITEE_WIDGET = 'wong1slagnlmzwvsu5ya';
 const REPOSITORY_NAME = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 
 function canonicalJson(value) {
@@ -44,7 +43,7 @@ function comparePackageVersions(left, right) {
 }
 
 function emptyCache() {
-  return { version: CACHE_VERSION, checkedAt: 0, refreshedAt: 0, providers: { github: [], gitee: [] }, repositories: {}, errors: [] };
+  return { version: CACHE_VERSION, checkedAt: 0, refreshedAt: 0, providers: { github: [] }, repositories: {}, errors: [] };
 }
 
 function readCache(file) {
@@ -52,11 +51,23 @@ function readCache(file) {
     const stat = fs.statSync(file);
     if (stat.size > 32 * 1024 * 1024) return emptyCache();
     const value = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (value && value.version === 2 && value.providers && value.repositories) {
-      return { ...value, version: CACHE_VERSION, checkedAt: 0, providers: { github: [], gitee: value.providers.gitee || [] } };
+    if (!value || typeof value !== 'object' || !value.providers || !value.repositories) return emptyCache();
+    // 历史缓存可能包含 Gitee 源（CACHE_VERSION 1–3）；更新源收敛为仅 GitHub 后，
+    // 统一过滤掉非 GitHub 的仓库与 provider，避免旧缓存里的任务一直挂在列表上。
+    const stale = value.version !== CACHE_VERSION;
+    const github = Array.isArray(value.providers.github) ? value.providers.github : [];
+    const repositories = {};
+    for (const [key, repository] of Object.entries(value.repositories)) {
+      if (repository && repository.platform === 'github') repositories[key] = repository;
     }
-    if (!value || value.version !== CACHE_VERSION || !value.providers || !value.repositories) return emptyCache();
-    return value;
+    return {
+      ...value,
+      version: CACHE_VERSION,
+      checkedAt: stale ? 0 : Number(value.checkedAt) || 0,
+      refreshedAt: stale ? 0 : Number(value.refreshedAt) || 0,
+      providers: { github },
+      repositories,
+    };
   } catch (_) {
     return emptyCache();
   }
@@ -151,62 +162,12 @@ async function searchGitHub(fetchImpl, marker, pageSize) {
   return repositories.slice(0, MAX_REPOSITORIES);
 }
 
-function giteeRepository(hit, marker) {
-  const fields = hit && hit.fields || {};
-  if (!String(fields.description && fields.description[0] || '').includes(marker)) return null;
-  const fullName = String(fields.title && fields.title[0] || '');
-  if (!REPOSITORY_NAME.test(fullName)) return null;
-  const repositoryUrl = 'https://gitee.com/' + fullName;
-  if (String(fields.url && fields.url[0] || '') !== repositoryUrl) return null;
-  return {
-    key: 'gitee:' + fullName.toLowerCase(), platform: 'gitee', fullName, repositoryUrl,
-    stars: Math.max(0, Number(fields['count.star'] && fields['count.star'][0]) || 0),
-    pushedAt: String(fields.last_push_at && fields.last_push_at[0] || ''), defaultBranch: '',
-  };
-}
-
-async function searchGitee(fetchImpl, marker, pageSize) {
-  const repositories = [];
-  for (let from = 0; repositories.length < MAX_REPOSITORIES; from += pageSize) {
-    const url = new URL('https://so.gitee.com/v1/search/widget/' + GITEE_WIDGET);
-    // Gitee 建索引时会把 description 里的驼峰标记折叠分词，驼峰原词反而查不全；
-    // 用小写关键词可以同时命中折叠后的新索引和保留原词的老索引。
-    url.searchParams.set('q', marker.toLowerCase());
-    url.searchParams.set('from', String(from));
-    url.searchParams.set('size', String(pageSize));
-    const result = await requestJson(fetchImpl, url, ['so.gitee.com']);
-    const hits = result && result.hits;
-    if (!hits || !Array.isArray(hits.hits)) throw new Error('Gitee 搜索结果无效');
-    hits.hits.forEach(hit => { const repo = giteeRepository(hit, marker); if (repo) repositories.push(repo); });
-    const total = Number(hits.total && hits.total.value) || 0;
-    const exact = hits.total && hits.total.relation === 'eq';
-    if (hits.hits.length < pageSize || exact && from + hits.hits.length >= total) break;
-  }
-  return repositories.slice(0, MAX_REPOSITORIES);
-}
-
 function encodeRepository(fullName) {
   return fullName.split('/').map(encodeURIComponent).join('/');
 }
 
 function encodeRemotePath(value) {
   return String(value).split('/').map(encodeURIComponent).join('/');
-}
-
-function fallbackDownloadUrl(repository, taskPath) {
-  const branch = encodeRemotePath(repository.defaultBranch || 'main');
-  const remotePath = encodeRemotePath(taskPath);
-  return 'https://gitee.com/' + encodeRepository(repository.fullName) + '/raw/' + branch + '/' + remotePath;
-}
-
-function safeDownloadUrl(repository, entry) {
-  const candidate = String(entry.download_url || fallbackDownloadUrl(repository, entry.path));
-  let parsed;
-  try { parsed = new URL(candidate); } catch (_) { throw new Error('任务下载地址无效'); }
-  const prefix = '/' + repository.fullName + '/';
-  const valid = parsed.protocol === 'https:' && parsed.hostname === 'gitee.com' && parsed.pathname.startsWith(prefix) && parsed.pathname.includes('/raw/');
-  if (!valid) throw new Error('任务下载地址不受信任');
-  return parsed.toString();
 }
 
 function safeGithubDownloadUrl(repository, entry) {
@@ -222,28 +183,21 @@ function safeGithubDownloadUrl(repository, entry) {
   return candidate.toString();
 }
 
-function trustedTaskUrl(repository, url) {
-  const prefix = '/' + repository.fullName + '/';
-  return url.protocol === 'https:' && ['gitee.com', 'raw.giteeusercontent.com'].includes(url.hostname) && url.pathname.startsWith(prefix) && url.pathname.includes('/raw/');
-}
-
 async function scanRepository(fetchImpl, repository) {
-  const github = repository.platform === 'github';
-  const listing = await requestJson(fetchImpl, github
-    ? 'https://api.github.com/repos/' + encodeRepository(repository.fullName) + '/contents/tasks?ref=' + encodeURIComponent(repository.defaultBranch || 'main')
-    : 'https://gitee.com/api/v5/repos/' + encodeRepository(repository.fullName) + '/contents/tasks',
-  [github ? 'api.github.com' : 'gitee.com'], github ? { timeoutMs: 25000 } : {});
+  const listing = await requestJson(fetchImpl,
+    'https://api.github.com/repos/' + encodeRepository(repository.fullName) + '/contents/tasks?ref=' + encodeURIComponent(repository.defaultBranch || 'main'),
+    ['api.github.com'], { timeoutMs: 25000 });
   if (!Array.isArray(listing)) throw new Error('仓库 tasks 目录无效');
   const entries = listing.filter(entry => entry && entry.type === 'file' && /\.json$/i.test(entry.name || '') &&
     !/[\\/]/.test(entry.name) && entry.path === 'tasks/' + entry.name).slice(0, MAX_TASKS_PER_REPOSITORY);
   const tasks = [];
   for (const entry of entries) {
-    const downloadUrl = github ? safeGithubDownloadUrl(repository, entry) : safeDownloadUrl(repository, entry);
-    const allowedHosts = github ? ['raw.githubusercontent.com'] : ['gitee.com', 'raw.giteeusercontent.com'];
-    const trusted = github
-      ? url => url.protocol === 'https:' && url.hostname === 'raw.githubusercontent.com' && url.pathname === new URL(downloadUrl).pathname
-      : url => trustedTaskUrl(repository, url);
-    const content = (await request(fetchImpl, downloadUrl, { allowedHosts, validateUrl: trusted, accept: 'application/json,text/plain', limit: MAX_TASK_BYTES, timeoutMs: github ? 25000 : REQUEST_TIMEOUT_MS })).toString('utf8');
+    const downloadUrl = safeGithubDownloadUrl(repository, entry);
+    const content = (await request(fetchImpl, downloadUrl, {
+      allowedHosts: ['raw.githubusercontent.com'],
+      validateUrl: url => url.protocol === 'https:' && url.hostname === 'raw.githubusercontent.com' && url.pathname === new URL(downloadUrl).pathname,
+      accept: 'application/json,text/plain', limit: MAX_TASK_BYTES, timeoutMs: 25000,
+    })).toString('utf8');
     tasks.push({ path: String(entry.path || 'tasks/' + entry.name), downloadUrl, content });
   }
   return tasks;
@@ -339,15 +293,12 @@ function createAutomationDiscovery(options) {
   async function refresh() {
     adoptSharedCache();
     const errors = [];
-    const search = await Promise.allSettled([searchGitHub(fetchImpl, marker, pageSize), searchGitee(fetchImpl, marker, pageSize)]);
-    const providers = { github: state.providers.github || [], gitee: state.providers.gitee || [] };
-    for (const [index, platform] of ['github', 'gitee'].entries()) {
-      if (search[index].status === 'fulfilled') providers[platform] = search[index].value;
-      else errors.push({ platform, message: String(search[index].reason && search[index].reason.message || search[index].reason) });
-    }
+    const search = await Promise.allSettled([searchGitHub(fetchImpl, marker, pageSize)]);
+    const providers = { github: state.providers.github || [] };
+    if (search[0].status === 'fulfilled') providers.github = search[0].value;
+    else errors.push({ platform: 'github', message: String(search[0].reason && search[0].reason.message || search[0].reason) });
     const repositories = {};
-    const allRepositories = [...providers.github, ...providers.gitee];
-    await mapLimit(allRepositories, 4, async repository => {
+    await mapLimit(providers.github, 4, async repository => {
       const cached = state.repositories && state.repositories[repository.key];
       let tasks = cached && cached.pushedAt === repository.pushedAt && Array.isArray(cached.tasks) ? cached.tasks : null;
       if (!tasks) {

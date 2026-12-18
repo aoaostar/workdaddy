@@ -245,14 +245,14 @@ daddy 小窗在 ChatGPT、Gemini、Claude、DeepSeek、Kimi、MiniMax 六种主�
 
 ## 自动更新
 
-- **更新源**：自动更新只检查本仓库 `aoaostar/workdaddy` 的 GitHub Releases。daemon 同时保留同名 Gitee 镜像源，镜像仓库可用时优先作为国内加速源，不可用或缺少资产时自动回退 GitHub；可通过 `WBSWITCH_UPDATE_REPO` 与 `WBSWITCH_GITEE_REPO` 覆盖仓库名。
-- **校验与匹配**：Windows 安装版与便携版、macOS dmg、Linux deb 会按安装形态与架构匹配对应的安装包，并校验 SHA-256 摘要；下载链接只允许来自本仓库的 GitHub / Gitee 发布地址。
+- **更新源**：自动更新只检查本仓库 `aoaostar/workdaddy` 的 GitHub Releases，不使用任何镜像源；可通过 `WBSWITCH_UPDATE_REPO` 覆盖仓库名。
+- **校验与匹配**：Windows 安装版与便携版、macOS dmg、Linux deb 会按安装形态与架构匹配对应的安装包，并校验 SHA-256 摘要；下载链接只允许来自本仓库的 GitHub 发布地址。
 - **触发方式**：启动时会自动检查更新，也可以在关于页手动检查更新；关于页同时提供语言切换与电脑占用清理卡。
 
 ## 安全与隐私
 
 - **本机运行**：面板通过本机回环地址（`127.0.0.1`）的 CDP 与客户端通信，不修改官方安装包，不替换客户端文件。
-- **数据留存**：账号、会话、配置与备份只保存在本机数据目录（见[下载与安装](#下载与安装)），不提供云端账号同步。除客户端自身的官方接口请求与本仓库 GitHub / Gitee 更新检查外，本工具不向其它服务器上传账号或会话数据。
+- **数据留存**：账号、会话、配置与备份只保存在本机数据目录（见[下载与安装](#下载与安装)），不提供云端账号同步。除客户端自身的官方接口请求与本仓库 GitHub 更新检查外，本工具不向其它服务器上传账号或会话数据。
 - **凭据保护**：账号备份为加密文件；从第三方导入模型配置时只读取本地 provider 配置，不执行来源配置，预览中不显示密钥明文。
 - **界面口径**：界面不显示账户积分；模型剩余百分比与重置时间来自官方，限额后的额度为反推估算，仅供参考。
 - **操作风险**：免打扰、自动签到、自动切换账号、自动关闭弹窗等能力会代替你执行部分操作，请在使用前了解影响并自行评估是否遵守相关服务条款。
@@ -369,6 +369,6 @@ bash scripts/build-mac-dmg.sh
 - `release/` 是产物目录，修改必须落在 `scripts/` 后重新构建。全量构建会先清理旧产物，单产品打包默认不清场。
 - 界面文案只写状态、数值和操作，不写机制解释；`scripts/test/build-and-bridge.test.js` 会检查新增文案，英文翻译同步写入 `scripts/inject.js` 的 `WBS_I18N_EN`。
 - 版本发布说明写在 `docs/releases/v<版本>.md`，并须遵循统一格式：一级标题为版本号（如 `# v5.2.0.13`），其下依次且仅含 `## 更新` 与 `## 修复` 两个板块，内容只写本次变更；格式不符时发布流水线会拒绝该文件并中止发布。发布流水线检测到该文件且格式正确时，会优先将它作为 GitHub Release 的说明正文，缺失或内容为空时沿用 GitHub 自动生成的说明。
-- 发布流水线只发布 GitHub Release；如需同步 Gitee 发行版，在 GitHub 发布完成后由本地脚本执行：`node scripts/gitee-publish-local.js --version <版本>`（默认读取本仓库 `aoaostar/workdaddy` 的 GitHub Release，可用 `--repo <owner/repo>` 或 `GITEE_REPO` 指定 Gitee 镜像仓库；`--dry-run` 可先预览；需要 `GITEE_TOKEN` 环境变量或本地令牌文件）。
+- 发布流水线只发布 GitHub Release，不使用任何镜像仓库或第三方发布渠道。
 - 仓库与更新检查、安装器链接、发布脚本统一指向本仓库 `aoaostar/workdaddy`，不要引入旧仓库或第三方仓库地址。
 - `scripts/node_modules/ws` 是唯一内置依赖。新增依赖时同时提交 `package.json` 和锁文件。

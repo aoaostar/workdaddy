@@ -738,9 +738,9 @@ test('S6 回退下载：禁自动重定向、逐跳解析 Location、主机白�
   );
   assert.match(ps, /'\s*if \(\$next\.Scheme -ne "https"\)/, '每一跳都必须是 https');
   assert.match(ps, /'\s*if \(\$next\.Port -ne 443\)/, '每一跳都必须走 443');
-  const hostWhitelist = "($nextHost -eq \"github.com\" -or $nextHost -eq \"api.github.com\" -or $nextHost -eq \"gitee.com\" -or $nextHost.EndsWith(\".githubusercontent.com\") -or $nextHost.EndsWith(\".gitee.com\"))";
-  assert.ok(ps.includes(hostWhitelist), '每一跳的主机白名单必须覆盖 github.com/api.github.com/gitee.com 及其 CDN 子域');
-  for (const host of ['github.com', 'api.github.com', 'gitee.com', 'githubusercontent.com']) {
+  const hostWhitelist = "($nextHost -eq \"github.com\" -or $nextHost -eq \"api.github.com\" -or $nextHost.EndsWith(\".githubusercontent.com\"))";
+  assert.ok(ps.includes(hostWhitelist), '每一跳的主机白名单必须覆盖 github.com/api.github.com 及其 CDN 子域');
+  for (const host of ['github.com', 'api.github.com', 'githubusercontent.com']) {
     assert.ok(ps.includes(host), '白名单缺少 ' + host);
   }
   assert.match(ps, /'\s*if \(-not \$hostAllowed\) \{ \[Console\]::Error\.WriteLine\("重定向目标不在白名单: " \+ \$nextHost\); exit 5 \}'/);
@@ -755,7 +755,7 @@ test('S6 回退下载：禁自动重定向、逐跳解析 Location、主机白�
   const { validateAssetUrl } = require('../update-service.js');
   assert.equal(validateAssetUrl('https://api.github.com/repos/a/b'), true);
   assert.equal(validateAssetUrl('https://objects.githubusercontent.com/x.zip'), true);
-  assert.equal(validateAssetUrl('https://gitee.com/a/b.zip'), true);
+  assert.equal(validateAssetUrl('https://gitee.com/a/b.zip'), false);
   assert.equal(validateAssetUrl('https://evil.example.com/payload.zip'), false);
 });
 

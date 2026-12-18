@@ -81,7 +81,7 @@ function loadDownloader(https) {
     validateAssetUrl: (value) => {
       try {
         const parsed = new URL(value);
-        return parsed.protocol === 'https:' && ['github.com', 'objects.githubusercontent.com', 'gitee.com'].includes(parsed.hostname);
+        return parsed.protocol === 'https:' && ['github.com', 'objects.githubusercontent.com'].includes(parsed.hostname);
       } catch (_) { return false; }
     },
   };
@@ -138,8 +138,8 @@ test('shared downloader rejects oversized content-length before writing a body',
 
 test('macOS download path reuses the bounded downloader and requires SHA-256 for every source', () => {
   assert.match(daemon, /return downloadUrlToFile\(updateState\.dmgUrl, tempTarget/);
-  assert.doesNotMatch(daemon, /Gitee 镜像未提供 SHA-256 跳过完整性校验/);
-  assert.match(daemon, /if \(!expectSha\) \{\s*\/\/ GitHub 与 Gitee 镜像都必须提供可信摘要/);
+  assert.doesNotMatch(daemon, /镜像未提供 SHA-256 跳过完整性校验/);
+  assert.match(daemon, /if \(!expectSha\) \{\s*\/\/ GitHub 必须提供可信摘要/);
 });
 
 test('offline update cache accepts both old and new SHA-256 field names', () => {
@@ -147,8 +147,7 @@ test('offline update cache accepts both old and new SHA-256 field names', () => 
   assert.match(daemon, /dmgSha256: updateState\.dmgSha256/);
   assert.match(daemon, /updateState\.dmgSha256 = cache\.dmgSha256 \|\| cache\.assetSha256/);
   const updateService = readSource('update-service.js');
-  assert.match(updateService, /'gitee\.com'/);
-  assert.match(updateService, /hostname\.endsWith\('\.gitee\.com'\)/);
+  assert.doesNotMatch(updateService, /gitee\.com/, '更新白名单不得再包含 Gitee');
 });
 
 test('Windows release assets accept both current and legacy product names', () => {
@@ -228,15 +227,14 @@ test('Linux updater installs the verified deb and restarts the new daemon', () =
   assert.match(apply, /WBSWITCH_DATA_DIR="\$DATA_DIR"/, '重启时必须沿用原数据目录');
 });
 
-test('Windows update check tries Gitee first, then GitHub with the same sticky source order', () => {
+test('Windows update check only uses the GitHub source of this repository', () => {
   assert.match(daemon, /const order = updateSourceOrder\(\);/);
-  assert.match(daemon, /const UPDATE_SOURCES = \[\s*\{ id: 'gitee'/, '国内加速源必须排在第一位');
-  assert.match(daemon, /const mirror = list\.find\(\(s\) => s\.id === 'gitee'\)/, 'Gitee 可用时必须固定优先');
-  assert.match(daemon, /const sticky = rest\.find/, '其余源仍按上次成功的粘性源补齐');
+  assert.match(daemon, /const UPDATE_SOURCES = \[\s*\{ id: 'github'/, '唯一更新源必须是 GitHub');
   assert.match(daemon, /httpsGet\(source\.api\)/);
   assert.match(daemon, /httpsGetPowerShell\(source\.api, UPDATE_REQ_TIMEOUT\)/);
   assert.match(daemon, /source=\$\{updateState\.source\}/);
-  assert.match(daemon, /WBSWITCH_GITEE_REPO/);
+  assert.match(daemon, /WBSWITCH_UPDATE_REPO \|\| 'aoaostar\/workdaddy'/);
+  assert.doesNotMatch(daemon, /WBSWITCH_GITEE_REPO|UPDATE_GITEE_REPO/, '不得再保留 Gitee 镜像源');
 });
 
 test('Windows update probes the real profile port family and persisted port', () => {
@@ -739,11 +737,10 @@ test('面板打开与启动检查不再强制请求上游，force=1 也有最小
   );
 });
 
-// 本仓库的更新源统一指向 aoaostar/workdaddy；Gitee 镜像暂时没有 Release 时接口返回 404，
-// 这不该反复重试、写失败日志，更不该把 GitHub 的正常结果判成「所有源不可用」。
+// 本仓库的更新源统一指向 aoaostar/workdaddy 的 GitHub Releases；仓库暂无 Release 时
+// 接口返回 404，这不该反复重试、写失败日志。
 test('更新源只指向本仓库，404 静默冷却且不参与源全不可用判定', () => {
   assert.match(daemon, /WBSWITCH_UPDATE_REPO \|\| 'aoaostar\/workdaddy'/, 'GitHub 更新源必须是本仓库 aoaostar/workdaddy');
-  assert.match(daemon, /WBSWITCH_GITEE_REPO \|\| 'aoaostar\/workdaddy'/, 'Gitee 镜像默认必须是本仓库同名仓库');
   assert.doesNotMatch(daemon, /M87shaonv|M87monster|workdaddy-M87/, '更新检查不能再关联旧仓库');
   assert.match(daemon, /const UPDATE_SOURCE_EMPTY_COOLDOWN = 6 \* 3600 \* 1000;/, '404 源需要冷却窗口');
   assert.match(daemon, /function isUpdateSourceEmpty\(error\)/, '404 必须单独分类');
@@ -762,8 +759,6 @@ test('仓库链接、安装器与发布脚本统一指向本仓库', () => {
     'scripts/win/workdaddy.iss',
     'scripts/systemd-install-linux.sh',
     'scripts/build-linux-deb.sh',
-    'scripts/gitee-publish-local.js',
-    'scripts/gitee-release-sync.js',
     '.github/workflows/release-windows.yml',
     '.github/workflows/macos-rerun.yml',
   ];
@@ -778,7 +773,6 @@ test('仓库链接、安装器与发布脚本统一指向本仓库', () => {
   assert.match(readSource('..', 'README.md'), /https:\/\/github\.com\/aoaostar\/workdaddy/, 'README 必须指向本仓库');
   assert.match(readSource('..', 'README.md'), /AGENTS\.md/, 'README 必须说明自动编译提交约定');
   assert.match(readSource('win', 'workdaddy.iss'), /AppUrl "https:\/\/github\.com\/aoaostar\/workdaddy"/, '安装器主页必须指向本仓库');
-  assert.match(readSource('gitee-publish-local.js'), /GITHUB_REPO = 'aoaostar\/workdaddy'/, 'Gitee 发布必须读取本仓库 Release');
   assert.match(readSource('..', '.github', 'workflows', 'release-windows.yml'), /github\.token/, '发布流水线必须使用当前仓库令牌');
 });
 

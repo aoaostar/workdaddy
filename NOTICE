@@ -17,7 +17,7 @@ Modifications made by the maintainer of this repository:
 - 2026-12-04: Removed locally queued telemetry artifacts.
 - 2026-12-10: Added macOS (.dmg) and Linux (.deb, amd64/arm64) builds, releases
   and in-app updates for all four products; update packages are served only
-  from this repository's GitHub/Gitee releases and verified by SHA-256.
+  from this repository's GitHub releases and verified by SHA-256.
 
 This program is licensed under the GNU Affero General Public License v3.0 or
 later (AGPL-3.0-or-later). The original upstream license notice is preserved

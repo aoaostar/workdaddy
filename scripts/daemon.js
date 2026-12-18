@@ -734,7 +734,7 @@ const primaryAccountStore = createPrimaryAccountStore(DATA_DIR, (uid) => fs.exis
 // 1.2.26：无效账号备份不再显示可点击的切换按钮，导入路径拒绝写入无效认证数据。
 // 1.2.27：CodeBuddy 原生会话丢失时，在安全存储恢复后自动从已确认备份恢复，退出登录保留显式抑制标记。
 // 1.2.28：Windows 更新安装器启动幂等，避免下载完成后的按钮竞态重复拉起 Setup.exe。
-// 1.2.43：自动化支持从 GitHub/Gitee 发现、缓存、去重并导入公开任务；签到不再作为内置任务安装。
+// 1.2.43：自动化支持从 GitHub 发现、缓存、去重并导入公开任务；签到不再作为内置任务安装。
 // 1.2.44：会话复制不再拆分重复血缘，缺失登记时认领已有副本；会话页显示可恢复进度，用量统计弹窗改版。
 // 1.2.45：自动化协议 V2 增加通用运行上下文、TTL/UUID/数值能力；账号页增加每日任务三环进度。
 // 1.2.46：成长计划跟随官网 V2 任务与 Buddy 解锁状态，避免旧任务和旅行状态误导。
@@ -1071,18 +1071,14 @@ async function selectCdpPort(logFn = log) {
  */
 // 更新检查与下载全部指向本仓库（aoaostar/workdaddy），不依赖任何第三方或旧仓库地址。
 const UPDATE_REPO = process.env.WBSWITCH_UPDATE_REPO || 'aoaostar/workdaddy';
-// Gitee 国内镜像默认与 GitHub 同名；若 Gitee 镜像使用其它账号或仓库名，可用 WBSWITCH_GITEE_REPO 覆盖。
-const UPDATE_GITEE_REPO = process.env.WBSWITCH_GITEE_REPO || 'aoaostar/workdaddy';
-// 远程更新源为本仓库（aoaostar/workdaddy）的 GitHub Releases（以及同名 Gitee 镜像）：
+// 远程更新源为本仓库（aoaostar/workdaddy）的 GitHub Releases：
 // 只有 Release tag 版本严格高于 DAEMON_VERSION 才会提示更新，安装包与
 // SHA256SUMS.txt 全部由本仓库发布流水线生成，不读取任何第三方地址。
-// 更新源降级链：Gitee 国内镜像优先，不可用/无资产时回退 GitHub。
-// 检测与下载始终使用同一个源；下载 URL 只允许从这两个白名单 origin 派生，不信任响应里的任意 URL。
-// 注意：Gitee 仓库可能暂时没有发布任何 Release，此时接口返回 404。404 属于
+// 检测与下载使用同一个源；下载 URL 只允许从该白名单 origin 派生，不信任响应里的任意 URL。
+// 注意：仓库可能暂时没有发布任何 Release，此时接口返回 404。404 属于
 // 「源上没有可供检查的内容」而不是网络故障，必须静默并做冷却，避免每次检查
-// 都白打一次请求、写一条失败日志，甚至把 GitHub 正常的结果判成“所有源均不可用”。
+// 都白打一次请求、写一条失败日志。
 const UPDATE_SOURCES = [
-  { id: 'gitee', api: `https://gitee.com/api/v5/repos/${UPDATE_GITEE_REPO}/releases/latest`, downloadRoot: `https://gitee.com/${UPDATE_GITEE_REPO}/releases/download` },
   { id: 'github', api: `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, downloadRoot: `https://github.com/${UPDATE_REPO}/releases/download` },
 ];
 const UPDATE_API = UPDATE_SOURCES[0].api; // 首选源（日志/调试兼容保留）
@@ -1125,7 +1121,7 @@ const updateState = {
   scriptSpawnPid: 0,
   // 统一更新尝试契约：阶段截止时间、是否可重试/需手动处理，供面板恢复展示。
   attempt: null,
-  source: null, // 本次/上次检查成功的更新源（github | gitee），用于粘性优先与面板展示
+  source: null, // 本次/上次检查成功的更新源（github），用于面板展示
   // 同一版本、同一安装包在各个源上的下载地址。下载失败时按这个列表换源，
   // 而不是在同一个被墙/404 的 URL 上重试到放弃。
   mirrors: [],
@@ -1139,7 +1135,7 @@ let updateCheckPromise = null;
 let updateUsesPowerShellTransport = false;
 let updateApplyPromise = null;
 // 返回 404 的更新源冷却表：sourceId -> 冷却截止时间（毫秒）。
-// Gitee 仓库当前没有发布 Release，必须记住这个结论而不是每 6 小时再打一次。
+// 仓库当前没有发布 Release 时必须记住这个结论，而不是每 6 小时再打一次。
 const updateSourceCooldowns = {};
 
 function mergeUpdateSourceCooldowns(raw) {
@@ -1161,21 +1157,11 @@ try {
   if (c) mergeUpdateSourceCooldowns(c.sourceCooldowns);
 } catch (_) {}
 
-// 源尝试顺序：Gitee 可用时固定排第一（国内加速源优先），其余按上次成功的
-// 粘性源补齐；处于 404 冷却期的源直接跳过（全部都在冷却时仍回退为全量尝试）。
-// 只按粘性源排序会让国内用户一直停在 GitHub 上，Gitee 补发好后也没有机会被选中。
+// 源尝试顺序：处于 404 冷却期的源直接跳过（全部都在冷却时仍回退为全量尝试）。
 function updateSourceOrder() {
   const now = Date.now();
   const usable = UPDATE_SOURCES.filter((source) => !(Number(updateSourceCooldowns[source.id]) > now));
-  const list = usable.length ? usable : UPDATE_SOURCES;
-  const mirror = list.find((s) => s.id === 'gitee');
-  if (!mirror) {
-    const head = list.find((s) => s.id === updateState.source);
-    return head ? [head, ...list.filter((s) => s !== head)] : list;
-  }
-  const rest = list.filter((s) => s !== mirror);
-  const sticky = rest.find((s) => s.id === updateState.source);
-  return sticky ? [mirror, sticky, ...rest.filter((s) => s !== sticky)] : [mirror, ...rest];
+  return usable.length ? usable : UPDATE_SOURCES;
 }
 
 function candidateChecksumsUrl(candidate) {
@@ -1190,9 +1176,9 @@ function candidateChecksumsUrl(candidate) {
 }
 
 /**
- * 收集同一版本、同一安装包在所有源上的地址。
- * GitHub 能查到 Release、但资产被墙或 404 时，下载阶段可以直接换 Gitee 上的
- * 同一份文件（同一 release 的资产字节一致，最终仍由 SHA-256 兜底）。
+ * 收集同一版本、同一安装包在各次检查/缓存间的地址。
+ * GitHub 能查到 Release、但资产被墙或 404 时，下载阶段可以直接换同一 release
+ * 上的镜像地址（同一 release 的资产字节一致，最终仍由 SHA-256 兜底）。
  */
 function buildUpdateMirrors(candidates, selectedCandidate, selectedAsset) {
   if (!selectedAsset || !selectedAsset.name) return [];
@@ -1415,7 +1401,7 @@ function parseSha256(body) {
 }
 
 // 从 Release body 解析逐文件 SHA-256（sha256sum 格式行：`<hex64>  <文件名>`）。
-// Gitee 镜像没有 asset.digest 字段，多资产发布必须在 notes 里逐文件给哈希。
+// 多资产发布必须在 notes 里逐文件给哈希。
 function parseSha256Map(body) {
   const map = {};
   if (!body) return map;
@@ -1436,8 +1422,8 @@ function expectedUpdateSha256() {
 }
 
 // ---------------------------------------------------------------------------
-// Windows 更新链路（GitHub / Gitee Releases + SHA256SUMS.txt + apply-update.ps1）
-// 检查只信任 GitHub / Gitee 官方 API；下载与重定向地址必须通过 validateAssetUrl；
+// Windows 更新链路（GitHub Releases + SHA256SUMS.txt + apply-update.ps1）
+// 检查只信任 GitHub 官方 API；下载与重定向地址必须通过 validateAssetUrl；
 // 下载完成后必须与 SHA256SUMS.txt 中的哈希一致，安装只允许发生在校验成功之后。
 // ---------------------------------------------------------------------------
 
@@ -1541,7 +1527,7 @@ function restoreDownloadedUpdateState() {
   return false;
 }
 
-// 404 表示该源上没有可供检查的 Release（例如 Gitee 镜像还没发布版本），
+// 404 表示该源上没有可供检查的 Release（例如仓库还没有发布任何版本），
 // 属于“暂无内容”而不是网络故障，不能按失败处理或反复重试。
 function isUpdateSourceEmpty(error) {
   return /Releases API 404/.test(String((error && error.message) || ''));
@@ -1659,9 +1645,7 @@ function checkUpdateWindows(force) {
         if (candidate && candidate.source) delete updateSourceCooldowns[candidate.source.id];
       }
       updateState.releaseUrl = selectedCandidate.rel.html_url ||
-        (selectedCandidate.source.id === 'gitee'
-          ? `https://gitee.com/${UPDATE_GITEE_REPO}/releases`
-          : `https://github.com/${UPDATE_REPO}/releases`);
+        `https://github.com/${UPDATE_REPO}/releases`;
       updateState.notes = String(latestCandidate.rel.body || '').slice(0, 4000);
       updateState.publishedAt = selectedCandidate.rel.published_at || selectedCandidate.rel.created_at || null;
       updateState.assetName = selectedAsset ? selectedAsset.name : null;
@@ -1791,7 +1775,7 @@ function downloadUrlToFilePowerShell(url, dest, options) {
       '  if (-not [string]::IsNullOrEmpty($next.UserInfo)) { [Console]::Error.WriteLine("重定向地址包含凭据"); exit 5 }',
       '  if ($next.Port -ne 443) { [Console]::Error.WriteLine("重定向端口被拒绝"); exit 5 }',
       '  $nextHost = $next.Host.ToLowerInvariant();',
-      '  $hostAllowed = ($nextHost -eq "github.com" -or $nextHost -eq "api.github.com" -or $nextHost -eq "gitee.com" -or $nextHost.EndsWith(".githubusercontent.com") -or $nextHost.EndsWith(".gitee.com"));',
+      '  $hostAllowed = ($nextHost -eq "github.com" -or $nextHost -eq "api.github.com" -or $nextHost.EndsWith(".githubusercontent.com"));',
       '  if (-not $hostAllowed) { [Console]::Error.WriteLine("重定向目标不在白名单: " + $nextHost); exit 5 }',
       '  $url = $next.AbsoluteUri;',
       '}',
@@ -2939,7 +2923,7 @@ function checkUpdate(force) {
       for (const candidate of candidates) {
         if (candidate && candidate.source) delete updateSourceCooldowns[candidate.source.id];
       }
-      updateState.releaseUrl = selectedCandidate.rel.html_url || (selectedCandidate.source.id === 'gitee' ? `https://gitee.com/${UPDATE_GITEE_REPO}/releases` : null);
+      updateState.releaseUrl = selectedCandidate.rel.html_url || `https://github.com/${UPDATE_REPO}/releases`;
       updateState.notes = latestCandidate.notes;
       updateState.dmgUrl = packageCandidate ? packageCandidate.dmgUrl : null;
       updateState.dmgSize = packageCandidate ? packageCandidate.dmgSize : 0;
@@ -2986,8 +2970,7 @@ function checkUpdate(force) {
 // 下载安装包（macOS .dmg / Windows Setup.exe 或旧 ZIP），流式写文件更新 progress，带 SHA-256 校验
 // 同一 daemon 内只允许一个下载流程，避免并发请求互相删除/覆盖固定目标文件。
 // 非 Windows 平台此前只认 GitHub asset.digest 或 release notes 里的哈希；
-// 国内走 Gitee 时两者都可能没有，但 SHA256SUMS.txt 已经随 Release 发布。
-// 下载前补取一次校验文件，取不到才按“无校验”中止。
+// SHA256SUMS.txt 已经随 Release 发布，下载前补取一次校验文件，取不到才按“无校验”中止。
 async function refreshUpdateShaFromChecksums() {
   if (expectedUpdateSha256()) return true;
   const assetName = path.basename(String(updateState.assetName || ''));
@@ -3056,7 +3039,7 @@ async function downloadUpdateInternal() {
     expectedSize: updateState.dmgSize,
   });
   if (!expectSha) {
-    // GitHub 与 Gitee 镜像都必须提供可信摘要；白名单只能证明来源，不能证明
+    // GitHub 必须提供可信摘要；白名单只能证明来源，不能证明
     // 发布资产未被截断、污染或错误关联版本。
     const error = new Error('发布未提供可信的 SHA-256 已停止更新');
     updateState.status = 'error';

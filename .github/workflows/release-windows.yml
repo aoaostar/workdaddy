@@ -865,7 +865,7 @@ jobs:
           # 版本说明约定放在 docs/releases/v<版本>.md：一级标题为版本号，其下依次且
           # 仅含「更新」「修复」两个二级板块，内容只写本次变更。格式由 release-notes.js
           # 校验，不合规即中止发布；存在且合规时作为 Release 正文，缺失或空白时回退到
-          # GitHub 自动生成的说明。Gitee 发行版沿用 GitHub 正文。
+          # GitHub 自动生成的说明。
           $bodyPath = (node scripts/release-notes.js --version $env:VERSION | Out-String).Trim()
           if ($LASTEXITCODE -ne 0) { throw '版本说明文件解析失败' }
           if ($bodyPath) {
@@ -927,9 +927,6 @@ jobs:
             $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           }
 
-  # Gitee 分支镜像与发行版同步已移出 CI：GitHub 托管 runner 跨境直传 Gitee
-  # 实测只有约 50KB/s，741MB 资产需要一个多小时且会撞上作业超时。
-  # 版本发布后在本地运行：node scripts/gitee-publish-local.js --version <版本>
   smoke-portable:
     name: Portable package smoke test
     needs: [plan, release]
