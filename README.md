@@ -9,7 +9,7 @@
 [**下载最新版**](https://github.com/aoaostar/workdaddy/releases) · [CLI 插件](#官方-codebuddy-cli-插件) · [常见问题](#常见问题) · [开发与构建](#开发与构建)
 
 - 仓库 [aoaostar/workdaddy](https://github.com/aoaostar/workdaddy)
-- 当前版本：`5.2.0.23`，`DAEMON_BUILD_ID = release-5.2.0.23-standalone-app`
+- 当前版本：`5.2.0.23`（`DAEMON_BUILD_ID = release-5.2.0.23-github-only-source`）
 - 支持平台：Windows 10/11、macOS 11+、Linux amd64 / arm64
 - 支持产品：Workbuddy、Workbuddy国际版、Workbuddy Code、Workbuddy Code国际版、Workbuddy Code CLI
 
