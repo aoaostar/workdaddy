@@ -129,8 +129,13 @@ test('四产品三端图标进入构建，面板内嵌图标与源文件同步',
   const inject = fs.readFileSync(path.join(repoRoot, 'scripts/inject.js'), 'utf8');
   const embedded = inject.match(/class="wbs-about-logo" src="data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)"/);
   assert.ok(embedded, '面板关于页缺少内嵌图标');
-  const iconSource = fs.readFileSync(path.join(repoRoot, 'scripts/assets/workdaddy-app-icon-source.svg'));
-  assert.equal(Buffer.from(embedded[1], 'base64').toString(), iconSource.toString(), '面板内嵌图标必须与图标源一致');
+  // Windows 检出的 SVG 带 CRLF，内嵌 base64 保持仓库的 LF；比较前统一换行。
+  const iconSource = fs.readFileSync(path.join(repoRoot, 'scripts/assets/workdaddy-app-icon-source.svg'), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(
+    Buffer.from(embedded[1], 'base64').toString().replace(/\r\n/g, '\n'),
+    iconSource,
+    '面板内嵌图标必须与图标源一致'
+  );
 });
 
 test('macOS 无预置壳时用模板生成可构建应用', () => {

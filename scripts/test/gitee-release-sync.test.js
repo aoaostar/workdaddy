@@ -112,7 +112,7 @@ test('Windows 资产筛选只取本版本的 Setup/Portable 与校验文件', ()
   assert.ok(!selected.uploads.some((name) => name.endsWith('.deb') || name.endsWith('.dmg')));
   // 便携包是 zip，Gitee 自动追加的源码包也是 zip，不能靠扩展名区分，
   // 只能靠名字模式；这里确认没有被放进来。
-  assert.ok(!selected.uploads.some((name) => /^(?:M87monster|M87shaonv)-/.test(name)));
+  assert.ok(!selected.uploads.some((name) => /^aoaostar-/.test(name)));
 });
 
 test('Linux 与 macOS 平台可以单独开启', () => {
@@ -129,12 +129,12 @@ test('其它版本与未知文件不会被误传', () => {
     'workdaddy-Setup-5.2.0.9.exe',
     'workdaddy-Launcher-5.2.0.10.zip',
     'build-win.log',
-    'M87shaonv-workdaddy-M87-v5.2.0.10.zip',
+    'aoaostar-workdaddy-v5.2.0.10.zip',
   ]);
   const selected = selectAssets(entries, { version: VERSION, platforms: 'windows' });
   assert.ok(!selected.uploads.includes('workdaddy-Setup-5.2.0.9.exe'));
   assert.ok(!selected.uploads.includes('build-win.log'));
-  assert.ok(selected.ignored.includes('M87shaonv-workdaddy-M87-v5.2.0.10.zip'));
+  assert.ok(selected.ignored.includes('aoaostar-workdaddy-v5.2.0.10.zip'));
 });
 
 test('全量镜像必然超配额，必须在传之前失败', () => {
@@ -181,7 +181,7 @@ test('清理旧版本整条发行版，当前版本与源码包都不动', () =>
       assets: [
         { id: 2, name: 'workdaddy-Setup-5.2.0.9.exe' },
         { id: 3, name: 'SHA256SUMS.txt' },
-        { id: 4, name: 'M87monster-workdaddy-M87-v5.2.0.9.zip' },
+        { id: 4, name: 'aoaostar-workdaddy-v5.2.0.9.zip' },
       ],
     },
     {
@@ -231,13 +231,13 @@ test('令牌不会出现在日志与错误信息里', () => {
 });
 
 test('仓库与平台参数非法时立即失败', () => {
-  assert.deepEqual(parseRepo('M87monster/workdaddy-M87'), {
-    owner: 'M87monster',
-    repo: 'workdaddy-M87',
-    fullName: 'M87monster/workdaddy-M87',
+  assert.deepEqual(parseRepo('aoaostar/workdaddy'), {
+    owner: 'aoaostar',
+    repo: 'workdaddy',
+    fullName: 'aoaostar/workdaddy',
   });
-  assert.equal(parseRepo('https://gitee.com/M87monster/workdaddy-M87.git').fullName, 'M87monster/workdaddy-M87');
-  assert.throws(() => parseRepo('M87monster'), /owner\/repo/);
+  assert.equal(parseRepo('https://gitee.com/aoaostar/workdaddy.git').fullName, 'aoaostar/workdaddy');
+  assert.throws(() => parseRepo('aoaostar'), /owner\/repo/);
   assert.deepEqual(parsePlatforms('windows,linux'), ['windows', 'linux']);
   assert.throws(() => parsePlatforms('windows,ios'), /未知平台/);
   assert.throws(() => parseArgs(['--repo', 'x/y', '--unknown']), /未知参数/);
@@ -530,7 +530,7 @@ test('匿名校验要求资产公开可读且下载地址逐字一致', async ()
     tag_name: TAG,
     assets: [
       { name: 'workdaddy-Setup-5.2.0.10.exe', browser_download_url: expectedAssetUrl(DEFAULT_REPO, TAG, 'workdaddy-Setup-5.2.0.10.exe') },
-      { name: 'M87monster-workdaddy-M87-v5.2.0.10.zip', browser_download_url: 'https://gitee.com/M87monster/workdaddy-M87/archive/refs/tags/v5.2.0.10.zip' },
+      { name: 'aoaostar-workdaddy-v5.2.0.10.zip', browser_download_url: 'https://gitee.com/aoaostar/workdaddy/archive/refs/tags/v5.2.0.10.zip' },
     ],
   };
   const run = (release) => verifyAnonymous({

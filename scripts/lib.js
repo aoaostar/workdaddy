@@ -87,10 +87,18 @@ function wdCompatContainsEncryptedFields(value) {
   return Object.values(value).some(wdCompatContainsEncryptedFields);
 }
 
+const WD_COMPAT_ENCRYPTED_PLACEHOLDER = '(已加密)';
+
 /** 信封字段的展示兜底：取钥不可用时显示占位而非整段密文/[object Object]。 */
 function wdCompatText(v) {
   if (typeof v === 'string') return v;
-  return isWbEncryptedEnvelope(v) ? '(已加密)' : '';
+  return isWbEncryptedEnvelope(v) ? WD_COMPAT_ENCRYPTED_PLACEHOLDER : '';
+}
+
+/** 可展示昵称：取钥失败时的占位不是真实昵称，按缺失处理以回落其他来源。 */
+function wdCompatNickname(v) {
+  const text = wdCompatText(v).trim();
+  return text === WD_COMPAT_ENCRYPTED_PLACEHOLDER ? '' : text;
 }
 
 /** 只返回可直接用于 HTTP 的明文 token；信封不可用时返回空字符串。 */
@@ -3349,7 +3357,7 @@ function updateMeta(dataDir, info, { preserveBinding = false } = {}) {
     rawUid: info.uid,
     type: info.type || '',
     enterpriseId: info.enterpriseId || '',
-    nickname: info.nickname || prev.nickname || '',
+    nickname: wdCompatNickname(info.nickname) || wdCompatNickname(prev.nickname) || '',
     uin: info.uin || prev.uin || '',
     phone: info.phone || prev.phone || '',
     authFileName,
@@ -3567,11 +3575,12 @@ function listAccounts(dataDir) {
   const orderMeta = readMeta(dataDir);
   const list = names.map((n) => {
     const uid = n.replace(/\.info$/, '');
-    const savedSort = orderMeta.accounts[uid] && orderMeta.accounts[uid].sort;
+    const metaEntry = orderMeta.accounts[uid] && typeof orderMeta.accounts[uid] === 'object' ? orderMeta.accounts[uid] : {};
+    const savedSort = metaEntry.sort;
     const item = {
       uid,
       sort: Number.isSafeInteger(savedSort) && savedSort > 0 ? savedSort : 0,
-      note: typeof (orderMeta.accounts[uid] || {}).note === 'string' ? orderMeta.accounts[uid].note : '',
+      note: typeof metaEntry.note === 'string' ? metaEntry.note : '',
       nickname: '',
       phone: '',
       uin: '',
@@ -3592,7 +3601,7 @@ function listAccounts(dataDir) {
       item.tokenUsable = !!(parsed && parsed.tokenUsable);
       const acct = j.account || (Array.isArray(j.accounts) && j.accounts[0]);
       if (acct) {
-        item.nickname = wdCompatText(acct.nickname);
+        item.nickname = wdCompatNickname(acct.nickname);
         item.phone = wdCompatText(acct.phoneNumber);
         item.uin = typeof acct.uin === 'string' || typeof acct.uin === 'number' ? acct.uin : '';
         item.rawUid = String(acct.uid || uid);
@@ -3610,6 +3619,9 @@ function listAccounts(dataDir) {
     } catch (_) {
       /* 文件损坏则显示空字段 */
     }
+    // [wd-compat] 备份里的昵称取不到（信封解不开、字段缺失或文件损坏）时回落到
+    // meta 里记录过的真实昵称；占位串「(已加密)」不能当昵称写进卡片。
+    if (!item.nickname) item.nickname = wdCompatNickname(metaEntry.nickname);
     return item;
   });
   list.sort(
@@ -3617,6 +3629,11 @@ function listAccounts(dataDir) {
   );
   listAccountsCache = { key: signature, at: Date.now(), list };
   return cloneAccountList(list);
+}
+
+/** 备份账号昵称被同步回写后立即失效列表缓存，避免 5 分钟窗口内仍读旧值。 */
+function invalidateAccountsCache() {
+  listAccountsCache = { key: '', at: 0, list: null };
 }
 
 /** 删除 auth 目录中属于该 uid 的全部登录文件（官方固定文件 + 带时间戳的历史存档）。
@@ -3851,6 +3868,7 @@ module.exports = {
   wdCompatWindowsExeCandidates, // [wd-compat]
   wdCompatContainsEncryptedFields, // [wd-compat]
   wdCompatText, // [wd-compat]
+  wdCompatNickname, // [wd-compat]
   wdCompatAuthToken, // [wd-compat]
   wdCompatTokenPhone, // [wd-compat]
   wdCompatHasAuthCredential, // [wd-compat]
@@ -3967,6 +3985,7 @@ module.exports = {
   deleteAutoCopyMapping,
   backupCurrent,
   listAccounts,
+  invalidateAccountsCache,
   switchTo,
   snapshotAuthFile,
   restoreAuthSnapshot,

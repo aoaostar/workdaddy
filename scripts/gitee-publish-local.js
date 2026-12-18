@@ -47,7 +47,7 @@ const { releaseVersion, compareVersions } = require('./update-service.js');
 const { checkBuildMatrix } = require('./check-build-matrix.js');
 
 const ROOT = path.join(__dirname, '..');
-const GITHUB_REPO = 'M87shaonv/workdaddy-M87';
+const GITHUB_REPO = 'aoaostar/workdaddy';
 const CACHE_ROOT = path.join(ROOT, 'release', '.cache', 'gitee-publish');
 const TOKEN_FILES = [
   path.join(ROOT, 'release', '.cache', 'gitee-token.txt'),
@@ -64,7 +64,7 @@ const USAGE = [
   '  --skip-refs            不推送分支与标签到 Gitee',
   '  --no-verify            跳过匿名回读校验',
   '  --keep <n>             保留最近 n 个发行版，默认 1',
-  '  --repo <owner/repo>    默认 M87monster/workdaddy-M87',
+  '  --repo <owner/repo>    默认 aoaostar/workdaddy',
   '  --github-repo <repo>   默认 ' + GITHUB_REPO,
   '  --notes-file <文件>    覆盖发行版说明正文',
   '  --target <commit>      覆盖 Gitee 发行版 target_commitish（默认取标签指向的提交）',

@@ -160,6 +160,7 @@ const {
   parseAuthJson,
   backupCurrent,
   listAccounts,
+  invalidateAccountsCache,
   migrateAccountIdentities,
   knownAccountIdentities,
   switchTo,
@@ -167,6 +168,7 @@ const {
   restoreAuthSnapshot,
   deleteAccount,
   wdCompatText, // [wd-compat]
+  wdCompatNickname, // [wd-compat] 占位串按缺失处理
   wdCompatContainsEncryptedFields, // [wd-compat]
   wdCompatDecryptAuthJson, // [wd-compat] WorkBuddy 5.6+ 字段信封解密
   wdCompatEncryptAuthJson, // [wd-compat] 刷新凭据按原信封加密落盘
@@ -269,6 +271,8 @@ const { createUsageReporter } = require('./usage-report.js');
 const { PROFILES, getProfile, profileDataDir, listInstalledModelSources, sharedDataDir, packageNameFor } = require('./profiles.js');
 // 账号池互通：只读扫描其他产品的账号备份，导入时按字节复制，不解析 token。
 const accountBridge = require('./account-bridge.js');
+// 官方账号资料（昵称）只读同步：仅手动触发，响应中的手机号等字段不解析不落盘。
+const accountProfileSync = require('./account-profile-sync.js');
 const plat = require('./platform.js');
 const { readWorkBuddyTarget, writeWorkBuddyTarget, buildOfficialTargetFromBinary } = require('./workbuddy-target.js');
 const { BINDING, createRendererApiBridge, rendererBridgeSource } = require('./renderer-api-bridge.js');
@@ -573,7 +577,7 @@ const primaryAccountStore = createPrimaryAccountStore(DATA_DIR, (uid) => fs.exis
 // 版本号：改动 daemon/inject/theme-patches/builtin 资产后递增，launcher 检测到运行中版本不一致会强制用 app 内置代码重启
 // 0.6.6：品牌 HelloBuddy→WorkDaddy 期间版本号未递增，旧 HelloBuddy daemon 会被 launcher 误判为"同版本"而不重启，导致旧代码继续注入；递增后强制升级
 // 0.6.7：新增「关于」tab（/api/about + __WBS_VERSION__ 注入）；必须递增，否则旧 daemon 不重启、面板看不到关于页
-// 0.6.8：关于页精简（只留版本 + GitHub 链接），仓库改为 github.com/M87shaonv/workdaddy-M87，去掉 logo/原理/平台/运行时
+// 0.6.8：关于页精简（只留版本 + GitHub 链接），去掉 logo/原理/平台/运行时；仓库链接统一指向本仓库 aoaostar/workdaddy
 // 1.0.0：正式统一版本号（Info.plist / daemon / dmg 对齐 1.0.0），关于页改单行紧凑布局
 // 1.0.1：自动更新（业界标准链路：GitHub Releases API 检查 → dmg 下载+SHA256 校验 → 辅助脚本替换 → relaunch）
 // 1.0.2：代码块容器 /.cb-markdown-pre-container 毛玻璃 + chat widget 容器毛玻璃 + 表头半透明（theme-patches patch-77/78）
@@ -1065,11 +1069,11 @@ async function selectCdpPort(logFn = log) {
  * 面板红点提示 → 用户点更新 → daemon 下载 dmg + SHA-256 校验 → 挂载拷贝出新 app →
  * 写 apply-update.sh 由独立脚本接管替换（运行中的 app 无法自删，必须由外部脚本完成）→ relaunch。
  */
-const UPDATE_REPO = process.env.WBSWITCH_UPDATE_REPO || 'M87shaonv/workdaddy-M87';
-// Gitee 镜像的 owner 与 GitHub 不同（Gitee 账号为 M87monster），必须单独指定；
-// 之前默认复用 GitHub 仓库名，导致 Gitee 源每次都是 404。
-const UPDATE_GITEE_REPO = process.env.WBSWITCH_GITEE_REPO || 'M87monster/workdaddy-M87';
-// 远程更新源为本仓库（M87shaonv/workdaddy-M87）的 GitHub Releases：
+// 更新检查与下载全部指向本仓库（aoaostar/workdaddy），不依赖任何第三方或旧仓库地址。
+const UPDATE_REPO = process.env.WBSWITCH_UPDATE_REPO || 'aoaostar/workdaddy';
+// Gitee 国内镜像默认与 GitHub 同名；若 Gitee 镜像使用其它账号或仓库名，可用 WBSWITCH_GITEE_REPO 覆盖。
+const UPDATE_GITEE_REPO = process.env.WBSWITCH_GITEE_REPO || 'aoaostar/workdaddy';
+// 远程更新源为本仓库（aoaostar/workdaddy）的 GitHub Releases（以及同名 Gitee 镜像）：
 // 只有 Release tag 版本严格高于 DAEMON_VERSION 才会提示更新，安装包与
 // SHA256SUMS.txt 全部由本仓库发布流水线生成，不读取任何第三方地址。
 // 更新源降级链：Gitee 国内镜像优先，不可用/无资产时回退 GitHub。
@@ -8172,6 +8176,179 @@ async function refreshAllAccountTokensOnPanelOpen() {
 }
 
 /**
+ * 官方账号资料（昵称）手动同步。
+ * 官方登录只在 OAuth 授权时写入一次昵称快照，之后 token 刷新不会重新拉取；账号在
+ * 官方端改名后本地备份会一直停留在旧名（新版本备份还可能是脱敏串/缺失）。这里逐
+ * 账号用备份里的 accessToken 直连 /console/account 取最新昵称，回写账号备份与
+ * meta.json。仅手动点击按钮触发，后台积分/保活流程不调用资料接口。
+ * 隐私边界：响应里的手机号等字段不解析、不记录、不回传；日志只记数量。
+ */
+const ACCOUNT_PROFILE_SYNC_CONCURRENCY = 3;
+let accountProfileSyncInFlight = null;
+
+function readAccountBackupCredential(uid) {
+  const file = accountBackupFile(uid);
+  const stat = fs.statSync(file);
+  const sourceText = fs.readFileSync(file, 'utf8');
+  const stored = JSON.parse(sourceText);
+  // 解密结果单独解析：stored 保留原信封作为加密落盘模板，绝不能用明文覆盖。
+  const root = wdCompatDecryptAuthJson(JSON.parse(sourceText));
+  const acct = root && (root.account || (Array.isArray(root.accounts) && root.accounts[0]));
+  if (!acct || typeof acct !== 'object' || accountIdentity(acct) !== String(uid)) return { error: 'account-invalid' };
+  return {
+    uid,
+    file,
+    sourceSignature: `${stat.mtimeMs}:${stat.size}`,
+    sourceText,
+    stored,
+    root,
+    acct,
+    rawUid: String(acct.uid || ''),
+    token: wdCompatAuthToken(root.auth),
+  };
+}
+
+function persistSyncedAccountNickname(credential, nickname) {
+  const uid = credential.uid;
+  const root = credential.root;
+  const apply = (target) => Object.assign({}, target, { nickname });
+  if (root.account && typeof root.account === 'object') root.account = apply(root.account);
+  for (const key of ['accounts', 'allAccounts']) {
+    if (!Array.isArray(root[key])) continue;
+    root[key] = root[key].map((item) => (
+      item && typeof item === 'object' && String(item.uid || '') === credential.rawUid ? apply(item) : item
+    ));
+  }
+  let output;
+  try {
+    output = wdCompatContainsEncryptedFields(credential.stored)
+      ? wdCompatEncryptAuthJson(root, credential.stored)
+      : root;
+  } catch (_) {
+    return { ok: false, error: 'encrypt-unavailable' };
+  }
+  const tmp = `${credential.file}.tmp.${process.pid}.${Math.random().toString(36).slice(2)}`;
+  try {
+    // 写入前复核：期间官方续期/切换改写过备份时必须放弃，不能拿旧凭据覆盖新登录态。
+    if (accountBackupSignature(credential.file) !== credential.sourceSignature ||
+        fs.readFileSync(credential.file, 'utf8') !== credential.sourceText) {
+      return { ok: false, error: 'account-changed' };
+    }
+    fs.writeFileSync(tmp, JSON.stringify(output, null, 2), { mode: 0o600, flag: 'wx' });
+    fs.renameSync(tmp, credential.file);
+  } catch (_) {
+    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) {}
+    log(`[sync-info] 账号 ${uid} 昵称写回失败`);
+    return { ok: false, error: 'write-failed' };
+  }
+  backupAuthRuntimeCache.delete(uid);
+  invalidateAccountsCache();
+  return { ok: true };
+}
+
+function updateSyncedNicknameMeta(uid, credential, nickname) {
+  try {
+    updateMeta(DATA_DIR, {
+      accountId: uid,
+      uid: credential.rawUid,
+      type: credential.acct.type || '',
+      enterpriseId: credential.acct.enterpriseId || '',
+      nickname,
+    });
+    invalidateAccountsCache();
+  } catch (_) {
+    log(`[sync-info] 账号 ${uid} 昵称元数据更新失败`);
+  }
+}
+
+async function syncAccountProfileOne(account) {
+  const uid = String(account && account.uid || '').trim();
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return { status: 'failed', error: 'invalid-uid' };
+  let credential;
+  try { credential = readAccountBackupCredential(uid); } catch (_) { return { status: 'failed', error: 'read-failed' }; }
+  if (!credential || credential.error) return { status: 'failed', error: (credential && credential.error) || 'read-failed' };
+  if (!credential.token) return { status: 'failed', error: 'no-token' };
+  let result = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    result = await accountProfileSync.fetchAccountProfile({
+      accessToken: credential.token,
+      uid: credential.rawUid,
+      profile: PROFILE,
+      fetchImpl: globalThis.fetch,
+    });
+    if (result && result.ok) break;
+    // token 被官方拒绝时先走正常刷新，续期成功后重读备份再试一次（不重复轮换）。
+    if (attempt === 0 && result && result.error === 'auth-expired') {
+      let refreshed = null;
+      try { refreshed = await refreshAccountBackupToken(uid, { force: true }); } catch (_) { refreshed = null; }
+      if (!refreshed || refreshed.refreshed !== true || refreshed.error) break;
+      try { credential = readAccountBackupCredential(uid); } catch (_) { credential = null; }
+      if (!credential || credential.error || !credential.token) break;
+      continue;
+    }
+    break;
+  }
+  if (!result || !result.ok) return { status: 'failed', error: (result && result.error) || 'failed' };
+  const nickname = wdCompatNickname(result.nickname);
+  if (!nickname) return { status: 'failed', error: 'empty-nickname' };
+  if (wdCompatNickname(credential.acct.nickname) === nickname) {
+    // 备份昵称已是最新：只补写 meta（旧 meta 可能残存取钥失败时的占位串），不重写凭据文件。
+    updateSyncedNicknameMeta(uid, credential, nickname);
+    return { status: 'unchanged' };
+  }
+  let written = persistSyncedAccountNickname(credential, nickname);
+  if (!written.ok && written.error === 'account-changed') {
+    // 同步期间备份被官方续期改写：重读最新凭据后再试一次，成功即按新内容落盘。
+    try {
+      const latest = readAccountBackupCredential(uid);
+      if (latest && !latest.error && latest.token) {
+        credential = latest;
+        written = persistSyncedAccountNickname(credential, nickname);
+      }
+    } catch (_) { /* 保持失败结果 */ }
+  }
+  if (!written.ok) return { status: 'failed', error: written.error || 'write-failed' };
+  updateSyncedNicknameMeta(uid, credential, nickname);
+  return { status: 'updated' };
+}
+
+async function syncAllAccountProfiles() {
+  if (accountProfileSyncInFlight) return accountProfileSyncInFlight;
+  const task = (async () => {
+    const accounts = listAccounts(DATA_DIR);
+    const results = new Array(accounts.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < accounts.length) {
+        const index = next++;
+        try {
+          results[index] = await syncAccountProfileOne(accounts[index]);
+        } catch (_) {
+          results[index] = { status: 'failed', error: 'failed' };
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(ACCOUNT_PROFILE_SYNC_CONCURRENCY, accounts.length) }, worker));
+    const summary = {
+      ok: true,
+      total: results.length,
+      updated: results.filter((item) => item && item.status === 'updated').length,
+      unchanged: results.filter((item) => item && item.status === 'unchanged').length,
+      failed: results.filter((item) => item && item.status === 'failed').length,
+    };
+    // 只记录数量，不落账号昵称或接口响应内容。
+    log(`[sync-info] 账号资料同步完成 total=${summary.total} updated=${summary.updated} unchanged=${summary.unchanged} failed=${summary.failed}`);
+    if (summary.total > 0) invalidateCurrentAccountCache();
+    return summary;
+  })();
+  const wrapped = task.finally(() => {
+    if (accountProfileSyncInFlight === wrapped) accountProfileSyncInFlight = null;
+  });
+  accountProfileSyncInFlight = wrapped;
+  return wrapped;
+}
+
+/**
  * 每日保活：不依赖用户打开面板，daemon 启动后与每 6 小时检查一次。
  * 每个账号每天最多真正刷新一次（dailyKeepalive 内部按 lastRefreshTime 去重），
  * 失败按 30 分钟→6 小时退避重试，避免 refresh token 过期导致需要重新扫码登录。
@@ -14927,12 +15104,21 @@ function currentAccount() {
     if (!resolution.file || resolution.ambiguous) return null;
     const c = readAuthFile(resolution.file);
     const a = (c.raw && c.raw.auth) || {};
+    // 登录文件里的昵称可能是取钥失败占位串或缺失（新版只写昵称快照），回落到
+    // 备份/元数据里能读到的昵称，避免当前账号卡片与状态摘要显示成匿名。
+    let nickname = wdCompatNickname(c.nickname);
+    if (!nickname) {
+      try {
+        const local = listAccounts(DATA_DIR).find((item) => String(item.uid) === String(c.accountId || c.uid || ''));
+        if (local) nickname = wdCompatNickname(local.nickname);
+      } catch (_) { /* 列表读取失败不影响账号本身 */ }
+    }
     const account = {
       uid: c.accountId || c.uid,
       rawUid: c.uid,
       type: c.type,
       enterpriseId: c.enterpriseId,
-      nickname: c.nickname,
+      nickname,
       phone: c.phone,
       uin: c.uin,
       tokenExpiresAt: a.expiresAt || null,
@@ -20873,6 +21059,21 @@ function handleApi(req, res) {
       });
   }
 
+  // 手动同步官方账号资料（昵称）：只取昵称并回写备份与 meta，不解析/回传手机号等字段。
+  if (req.method === 'POST' && p === '/api/accounts/sync-info') {
+    return readBody(req).then(async () => {
+      try {
+        if (!PROFILE.capabilities.accounts) return json(res, 400, { ok: false, error: '当前客户端不支持同步账号信息' });
+        const result = await syncAllAccountProfiles();
+        if (result.updated > 0) notifyAccountsUpdated();
+        return json(res, 200, result);
+      } catch (error) {
+        log('[sync-info] 同步账号资料失败: ' + redactDiagnosticText(error && error.message || error, 300));
+        return json(res, 500, { ok: false, error: '同步账号信息失败' });
+      }
+    });
+  }
+
   // 每日登录态保活的状态查询与手动触发（仍走官方 refresh 接口，按账号当天去重）。
   if (req.method === 'GET' && p === '/api/token-keepalive') {
     return json(res, 200, { ok: true, state: accountTokenKeepaliveState });
@@ -24136,7 +24337,7 @@ function handleApi(req, res) {
       version: DAEMON_VERSION,
       appVersion: appVersion,
       license: 'AGPL-3.0',
-      repository: 'https://github.com/M87shaonv/workdaddy-M87',
+      repository: 'https://github.com/aoaostar/workdaddy',
       principle: '本机回环 CDP 注入 不改官方安装包',
       platform: IS_WIN ? 'Windows 10+ x64' : IS_MAC ? 'macOS 11+' : 'Linux',
       author: WORKDADDY_INSTALL_NAME,

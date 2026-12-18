@@ -155,10 +155,10 @@ test('Windows release assets accept both current and legacy product names', () =
   const legacyRelease = {
     tag_name: 'v5.2.0.5',
     assets: [
-      { name: 'WorkDaddy-AI-Setup-5.2.0.5.exe', browser_download_url: 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v5.2.0.5/WorkDaddy-AI-Setup-5.2.0.5.exe' },
-      { name: 'WorkDaddy-AI-Portable-5.2.0.5.zip', browser_download_url: 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v5.2.0.5/WorkDaddy-AI-Portable-5.2.0.5.zip' },
-      { name: 'CodeDaddy-CN-Setup-5.2.0.5.exe', browser_download_url: 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v5.2.0.5/CodeDaddy-CN-Setup-5.2.0.5.exe' },
-      { name: 'CodeDaddy-CN-Portable-5.2.0.5.zip', browser_download_url: 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v5.2.0.5/CodeDaddy-CN-Portable-5.2.0.5.zip' },
+      { name: 'WorkDaddy-AI-Setup-5.2.0.5.exe', browser_download_url: 'https://github.com/aoaostar/workdaddy/releases/download/v5.2.0.5/WorkDaddy-AI-Setup-5.2.0.5.exe' },
+      { name: 'WorkDaddy-AI-Portable-5.2.0.5.zip', browser_download_url: 'https://github.com/aoaostar/workdaddy/releases/download/v5.2.0.5/WorkDaddy-AI-Portable-5.2.0.5.zip' },
+      { name: 'CodeDaddy-CN-Setup-5.2.0.5.exe', browser_download_url: 'https://github.com/aoaostar/workdaddy/releases/download/v5.2.0.5/CodeDaddy-CN-Setup-5.2.0.5.exe' },
+      { name: 'CodeDaddy-CN-Portable-5.2.0.5.zip', browser_download_url: 'https://github.com/aoaostar/workdaddy/releases/download/v5.2.0.5/CodeDaddy-CN-Portable-5.2.0.5.zip' },
     ],
   };
   assert.equal(selectReleaseAsset(legacyRelease, { profileId: 'workbuddy-ai' }).name, 'WorkDaddy-AI-Setup-5.2.0.5.exe');
@@ -169,8 +169,8 @@ test('Windows release assets accept both current and legacy product names', () =
   const currentRelease = {
     tag_name: 'v5.2.0.8',
     assets: [
-      { name: 'workdaddyai-Setup-5.2.0.8.exe', browser_download_url: 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v5.2.0.8/workdaddyai-Setup-5.2.0.8.exe' },
-      { name: 'codedaddycn-Portable-5.2.0.8.zip', browser_download_url: 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v5.2.0.8/codedaddycn-Portable-5.2.0.8.zip' },
+      { name: 'workdaddyai-Setup-5.2.0.8.exe', browser_download_url: 'https://github.com/aoaostar/workdaddy/releases/download/v5.2.0.8/workdaddyai-Setup-5.2.0.8.exe' },
+      { name: 'codedaddycn-Portable-5.2.0.8.zip', browser_download_url: 'https://github.com/aoaostar/workdaddy/releases/download/v5.2.0.8/codedaddycn-Portable-5.2.0.8.zip' },
     ],
   };
   assert.equal(selectReleaseAsset(currentRelease, { profileId: 'workbuddy-ai' }).name, 'workdaddyai-Setup-5.2.0.8.exe');
@@ -179,15 +179,15 @@ test('Windows release assets accept both current and legacy product names', () =
   const dmgRelease = {
     tag_name: 'v5.2.0.5',
     assets: [
-      { name: 'workdaddyai-5.2.0.5.dmg', browser_download_url: 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v5.2.0.5/workdaddyai-5.2.0.5.dmg' },
-      { name: 'WorkDaddy-AI-5.2.0.5.dmg', browser_download_url: 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v5.2.0.5/WorkDaddy-AI-5.2.0.5.dmg' },
+      { name: 'workdaddyai-5.2.0.5.dmg', browser_download_url: 'https://github.com/aoaostar/workdaddy/releases/download/v5.2.0.5/workdaddyai-5.2.0.5.dmg' },
+      { name: 'WorkDaddy-AI-5.2.0.5.dmg', browser_download_url: 'https://github.com/aoaostar/workdaddy/releases/download/v5.2.0.5/WorkDaddy-AI-5.2.0.5.dmg' },
     ],
   };
   assert.equal(selectReleaseAsset(dmgRelease, { profileId: 'workbuddy-ai', dmg: true }).name, 'workdaddyai-5.2.0.5.dmg');
 });
 
 test('Linux release assets select the matching product and Debian architecture', () => {
-  const base = 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v5.2.0.8/';
+  const base = 'https://github.com/aoaostar/workdaddy/releases/download/v5.2.0.8/';
   const release = {
     tag_name: 'v5.2.0.8',
     assets: [
@@ -739,11 +739,12 @@ test('面板打开与启动检查不再强制请求上游，force=1 也有最小
   );
 });
 
-// Gitee 的 owner 与 GitHub 不同；仓库暂时没有 Release 时接口返回 404，
+// 本仓库的更新源统一指向 aoaostar/workdaddy；Gitee 镜像暂时没有 Release 时接口返回 404，
 // 这不该反复重试、写失败日志，更不该把 GitHub 的正常结果判成「所有源不可用」。
-test('Gitee 源使用独立仓库名，404 静默冷却且不参与源全不可用判定', () => {
-  assert.match(daemon, /WBSWITCH_GITEE_REPO \|\| 'M87monster\/workdaddy-M87'/, 'Gitee 默认必须是真实存在的 M87monster 仓库');
-  assert.doesNotMatch(daemon, /WBSWITCH_GITEE_REPO \|\| UPDATE_REPO/, '不能再用 GitHub 的 owner 拼 Gitee 地址');
+test('更新源只指向本仓库，404 静默冷却且不参与源全不可用判定', () => {
+  assert.match(daemon, /WBSWITCH_UPDATE_REPO \|\| 'aoaostar\/workdaddy'/, 'GitHub 更新源必须是本仓库 aoaostar/workdaddy');
+  assert.match(daemon, /WBSWITCH_GITEE_REPO \|\| 'aoaostar\/workdaddy'/, 'Gitee 镜像默认必须是本仓库同名仓库');
+  assert.doesNotMatch(daemon, /M87shaonv|M87monster|workdaddy-M87/, '更新检查不能再关联旧仓库');
   assert.match(daemon, /const UPDATE_SOURCE_EMPTY_COOLDOWN = 6 \* 3600 \* 1000;/, '404 源需要冷却窗口');
   assert.match(daemon, /function isUpdateSourceEmpty\(error\)/, '404 必须单独分类');
   assert.match(daemon, /updateDebug\('check-source-empty'/, '404 只记录调试日志，不写失败日志');
@@ -752,6 +753,33 @@ test('Gitee 源使用独立仓库名，404 静默冷却且不参与源全不可�
   assert.match(daemon, /sourceCooldowns: updateSourceCooldowns/, '冷却状态要随缓存落盘');
   assert.match(daemon, /for \(const candidate of candidates\) \{\n\s*if \(candidate && candidate\.source\) delete updateSourceCooldowns\[candidate\.source\.id\];/,
     '所有正常返回 Release 的源都必须解除冷却（不能只解除最终被选中的那个）');
+});
+
+test('仓库链接、安装器与发布脚本统一指向本仓库', () => {
+  const repoFiles = [
+    'README.md',
+    'NOTICE',
+    'scripts/win/workdaddy.iss',
+    'scripts/systemd-install-linux.sh',
+    'scripts/build-linux-deb.sh',
+    'scripts/gitee-publish-local.js',
+    'scripts/gitee-release-sync.js',
+    '.github/workflows/release-windows.yml',
+    '.github/workflows/macos-rerun.yml',
+  ];
+  for (const rel of repoFiles) {
+    assert.doesNotMatch(
+      // root 指向 scripts/，仓库根文件需要先退回上一级。
+      readSource('..', ...rel.split('/')),
+      /M87shaonv|M87monster|workdaddy-M87/,
+      rel + ' 不能残留旧仓库地址'
+    );
+  }
+  assert.match(readSource('..', 'README.md'), /https:\/\/github\.com\/aoaostar\/workdaddy/, 'README 必须指向本仓库');
+  assert.match(readSource('..', 'README.md'), /AGENTS\.md/, 'README 必须说明自动编译提交约定');
+  assert.match(readSource('win', 'workdaddy.iss'), /AppUrl "https:\/\/github\.com\/aoaostar\/workdaddy"/, '安装器主页必须指向本仓库');
+  assert.match(readSource('gitee-publish-local.js'), /GITHUB_REPO = 'aoaostar\/workdaddy'/, 'Gitee 发布必须读取本仓库 Release');
+  assert.match(readSource('..', '.github', 'workflows', 'release-windows.yml'), /github\.token/, '发布流水线必须使用当前仓库令牌');
 });
 
 // daemon 重启后 updateState 归零，但下载完成并校验通过的安装包仍在磁盘上。

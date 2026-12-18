@@ -1,14 +1,14 @@
-# WorkDaddy-M87
+# WorkDaddy
 
-WorkDaddy-M87 是 WorkDaddy / CodeDaddy 桌面端增强工具的社区维护版，基于本机安装版 1.2.23 源码重建，原上游已停止维护。一套面板，为 WorkBuddy、WorkBuddy AI、CodeBuddy CN、CodeBuddy 四种客户端带来多账号切换、账号池互通、会话同步、自动化任务、主题外观与会话指标。
+WorkDaddy 是面向 WorkDaddy（WorkBuddy）、WorkDaddy AI（WorkBuddy AI）、CodeDaddy CN（CodeBuddy CN）与 CodeDaddy（CodeBuddy）四个桌面客户端的本地增强面板。项目基于本机安装版 1.2.23 源码重建，通过本机回环 CDP 向客户端注入面板，不改动官方安装包；账号、会话与配置全部留在本机。
 
-> **非官方开源项目**：与 WorkBuddy / CodeBuddy 官方无隶属关系。工具通过本机回环 CDP 向客户端注入面板，不修改官方安装包；账号、会话与配置全部保存在本机。
+> **非官方开源项目**：与 WorkBuddy / CodeBuddy 官方无隶属关系。请自行评估使用风险并遵守相关服务条款。
 
-- 仓库：<https://github.com/M87shaonv/workdaddy-M87>
-- 镜像：<https://gitee.com/M87monster/workdaddy-M87>
+- 仓库：<https://github.com/aoaostar/workdaddy>
+- 问题反馈：<https://github.com/aoaostar/workdaddy/issues>
 - 当前版本：`5.2.0.13`（`DAEMON_BUILD_ID = release-5.2.0.13-official-space-groups`）
 - 产品：`workbuddy-cn`（WorkDaddy）、`workbuddy-ai`（WorkDaddy AI）、`codebuddy-cn`（CodeDaddy CN）、`codebuddy-intl`（CodeDaddy）
-- 源码：`scripts/` 是唯一运行时，核心逻辑使用 Node.js 与浏览器端 JavaScript，原生启动器使用 Go，打包脚本使用 PowerShell、Inno Setup 与 Shell
+- 源码：`scripts/` 是唯一运行时来源；核心逻辑使用 Node.js 与浏览器端 JavaScript，原生启动器使用 Go，打包脚本使用 PowerShell、Inno Setup 与 Shell
 - 平台：Windows 10/11、macOS 11+、Linux amd64 / arm64
 
 ## 目录
@@ -40,25 +40,25 @@ WorkDaddy-M87 是 WorkDaddy / CodeDaddy 桌面端增强工具的社区维护版�
 
 | 模块 | 能做什么 |
 | --- | --- |
-| 多账号管理 | 已保存账号直接切换、账号总览与健康状态、扫码登录、加密备份、积分不足自动切换、账号池互通 |
-| 会话同步 | 关闭 / 同步会话 / 共享会话池三种方式，会话连接图、定时任务同步、删除即同步、分支与跨账号复制 |
-| 自动化 | 四个内置模板（静默签到、连续登录奖励、派猫猫旅行、关闭首页弹窗）+ 可自建任务的自动化任务中心 |
-| 增强功能 | 免打扰五开关、会话中断续写与暂存提示词、消息索引、快捷短语、自定义图标与悬浮机器人 |
+| 多账号管理 | 已保存账号直接切换、账号总览与健康状态、扫码登录、加密备份、账号昵称同步、积分不足自动切换、账号池互通 |
+| 会话同步 | 关闭 / 同步会话 / 共享会话池三种方式，会话连接图、同步定时任务、删除即同步、分支与跨账号复制 |
+| 自动化 | 四个内置模板（静默签到、连续登录奖励、派猫猫旅行、关闭首页弹窗）与可自建任务的自动化任务中心 |
+| 增强功能 | 免打扰五开关、会话中断续写、灵感暂存、消息索引、快捷短语、自定义图标与悬浮机器人 |
 | 主题与界面 | 接管客户端主题、壁纸与六套主题样式、低负载模式、中英语切换 |
 | 指标与模型 | daddy 小窗液面计、本轮与会话指标、额度灯与重置倒计时、模型额度估算、模型配置导入管理 |
-| 运维能力 | 电脑休眠策略、GitHub / Gitee 双源自动更新与 SHA-256 校验 |
+| 运维能力 | 电脑休眠策略、本仓库 GitHub Releases 自动更新与 SHA-256 校验 |
 
 ## 下载与安装
 
-前往 [GitHub Releases](https://github.com/M87shaonv/workdaddy-M87/releases) 或 [Gitee 发行版](https://gitee.com/M87monster/workdaddy-M87/releases) 下载对应产品的安装包。
+前往 [GitHub Releases](https://github.com/aoaostar/workdaddy/releases) 下载对应产品的安装包。本仓库的发行版只通过本仓库发布。
 
-| 平台 | 安装包 | GitHub | Gitee | 备注 |
-| --- | --- | --- | --- | --- |
-| Windows 10/11 | Setup 安装版、Portable 便携版 | 提供 | 提供 | 安装版适合日常使用，便携版解压即用 |
-| macOS 11+ | `.dmg` | 提供 | 提供 | 未经过公证，首次打开见下方说明 |
-| Linux amd64 / arm64 | `.deb`（两种架构） | 提供 | 不提供 | Linux 安装包只在 GitHub 发布 |
+| 平台 | 安装包 | 备注 |
+| --- | --- | --- |
+| Windows 10/11 | Setup 安装版、Portable 便携版 | 安装版适合日常使用，便携版解压即用 |
+| macOS 11+ | `.dmg` | 未经过公证，首次打开见下方说明 |
+| Linux amd64 / arm64 | `.deb`（两种架构） | 四个产品各提供两种架构 |
 
-发布页附有 `SHA256SUMS.txt`，下载后可先校验安装包完整性：
+每个发行版附有 `SHA256SUMS.txt`，下载后可先校验安装包完整性：
 
 ```powershell
 # Windows PowerShell
@@ -75,12 +75,12 @@ sha256sum <安装包文件名>
 
 **首次安装提示**
 
-- **Windows**：安装包与便携版未做代码签名，部分设备首次运行时 SmartScreen 可能提示 **Windows 已保护你的电脑**。确认文件来自上方 Release 页面并核对 SHA-256 后，可点击 **更多信息 → 仍要运行**；也可以参照[开发与构建](#开发与构建)自行构建。
+- **Windows**：安装包与便携版未做代码签名，部分设备首次运行时 SmartScreen 可能提示 **Windows 已保护你的电脑**。确认文件来自 [Releases](https://github.com/aoaostar/workdaddy/releases) 并核对 SHA-256 后，可点击 **更多信息 → 仍要运行**；也可以参照[开发与构建](#开发与构建)自行构建。
 - **macOS**：安装包未经过公证，首次打开需要右键选择打开；如果系统提示应用已损坏，可以执行 `xattr -dr com.apple.quarantine /Applications/WorkDaddy.app`（其它产品请把路径中的应用名换成对应名称）。
 
 **运行数据**
 
-应用数据根目录因系统而异：Windows 为 `%APPDATA%`，macOS 为 `~/Library/Application Support`，Linux 为 `$XDG_CONFIG_HOME`（默认 `~/.config`）。四个产品共用同一套面板能力，但各自维护独立的账号、会话与设置，数据分别存放在：
+应用数据根目录因系统而异：Windows 为 `%APPDATA%`，macOS 为 `~/Library/Application Support`，Linux 为 `$XDG_CONFIG_HOME`（默认 `~/.config`）。四个产品共用同一套面板能力，但各自维护独立的账号、会话与设置：
 
 | 产品 | profile | 数据目录（相对应用数据根目录） |
 | --- | --- | --- |
@@ -89,12 +89,12 @@ sha256sum <安装包文件名>
 | CodeDaddy CN | `codebuddy-cn` | `WorkDaddy/profiles/codebuddy-cn/` |
 | CodeDaddy | `codebuddy-intl` | `WorkDaddy/profiles/codebuddy-intl/` |
 
-各产品数据目录下的 `accounts/` 子目录存放账号备份；守护进程也支持通过环境变量 `WBSWITCH_DATA_DIR` 指定自定义数据目录。
+各产品数据目录下的 `accounts/` 子目录存放账号备份；守护进程支持通过环境变量 `WBSWITCH_DATA_DIR` 指定自定义数据目录。
 
 ## 快速上手
 
-1. **安装并启动**：运行安装包，或解压便携版后通过桌面快捷方式、`Start-WorkDaddy.cmd` 或 `WorkDaddyLauncher.exe` 启动；请确保对应的官方客户端已安装（CodeDaddy 需要对应的 IDE）。
-2. **登录账号**：首次使用在官方客户端内正常登录；之后可以在面板账号页通过系统浏览器扫码添加更多账号，授权成功后会自动切换到新账号。
+1. **安装并启动**：运行安装包，或解压便携版后通过桌面快捷方式、`Start-WorkDaddy.cmd` 或 `WorkDaddyLauncher.exe` 启动；请确保对应的官方客户端已安装。
+2. **登录账号**：首次使用在官方客户端内正常登录；之后可在面板账号页通过系统浏览器扫码添加更多账号，授权成功后会自动切换到新账号。
 3. **打开面板**：客户端页面加载完成后，面板会注入到页面中；daddy 小窗的入口位于输入工具栏的机器人图标，支持悬浮展开或点击展开。
 
 ## 界面预览
@@ -119,23 +119,24 @@ daddy 小窗在 ChatGPT、Gemini、Claude、DeepSeek、Kimi、MiniMax 六种主�
 
 | 功能 | 说明 | 详情 |
 | --- | --- | --- |
-| 多账号管理与账号池互通 | 切换、总览、登录备份、自动切换、跨产品导入 | [查看](#多账号管理与账号池互通) |
-| 多账号会话同步 | 三种同步方式、连接图、删除同步、会话管理 | [查看](#多账号会话同步) |
+| 多账号管理与账号池互通 | 切换、总览、登录备份、昵称同步、自动切换、跨产品导入 | [查看](#多账号管理与账号池互通) |
+| 多账号会话同步 | 三种同步方式、连接图、同步定时任务、删除同步、会话管理 | [查看](#多账号会话同步) |
 | 自动签到与自动化任务 | 四个内置模板与自动化任务中心 | [查看](#自动签到与自动化任务) |
 | 增强功能 | 免打扰、会话增强、外观增强 | [查看](#增强功能) |
 | 主题与界面 | 主题接管、六套主题样式、低负载模式 | [查看](#主题与界面) |
 | 会话指标与 daddy 小窗 | 轮次指标、液面计、滑条、模型选择 | [查看](#会话指标与-daddy-小窗) |
 | 模型额度估算 | 免费额度与命中限额后的反推估算 | [查看](#模型额度估算) |
 | 模型管理与电脑休眠 | 模型配置导入、休眠策略 | [模型管理](#模型管理) · [电脑休眠](#电脑休眠) |
-| 自动更新 | 双源更新与关于页工具 | [查看](#自动更新) |
+| 自动更新 | 本仓库 GitHub Releases 检查与安装包校验 | [查看](#自动更新) |
 
 ## 多账号管理与账号池互通
 
 | 能力 | 说明 |
 | --- | --- |
 | 直接切换 | 已保存的账号之间可以直接切换，不需要退出登录再重新登录；切换后自动刷新客户端页面，登录态不会互相覆盖。 |
-| 账号总览 | 账号页集中展示每个账号的积分、连续登录天数、今日签到状态与账号健康状态；支持排序、搜索、查看用量趋势与模型限流详情。 |
+| 账号总览 | 账号页集中展示每个账号的积分、连续登录天数、今日签到状态与健康状态；支持排序、搜索、查看用量趋势与模型限流详情。 |
 | 健康状态 | 分为健康、积分不足、模型限流、身份过期四种；模型限流可以查看被限流的模型与重置时间。 |
+| 昵称读取与同步 | 账号卡片显示账号昵称；账号备份或元数据读取不到昵称时会自动回落到本地记录，不再把加密占位当昵称。账号页工具栏的刷新同步按钮会逐账号向官方接口核对并回写最新昵称，只更新昵称，其它字段不解析、不落盘。 |
 | 登录与备份 | 支持通过系统浏览器扫码授权登录新账号，授权成功后自动切换到新账号；支持将账号导出为加密备份文件，或从加密文件导入账号。 |
 | 自动切换 | 开启积分不足时自动切换账号后，当前账号积分不足时会自动切换到积分最高的账号，切换过程不发送任何消息。 |
 | 账号池互通 | 只读扫描其它产品中已经登录的账号，可按需一键导入本产品；目标账号已存在时不会覆盖。国内版之间、国际版之间可以互相导入，国内版与国际版的登录互不通用。 |
@@ -159,7 +160,7 @@ daddy 小窗在 ChatGPT、Gemini、Claude、DeepSeek、Kimi、MiniMax 六种主�
 
 会话同步还包含以下能力：
 
-- **会话连接图**：用连线展示会话、工作区与账号之间的同步关系，可以查看同步信息，并在图上直接建立或断开连接。下图是同步会话模式下的连接图，图中的账号、会话与工作区标题已做模糊处理。
+- **会话连接图**：用连线展示会话、工作区与账号之间的同步关系，可以查看同步信息，并在图上直接建立或断开连接。下图中的账号、会话与工作区标题已做模糊处理。
 - **同步定时任务**：开启后，切换账号时会保持所有已保存账号的官方定时任务一致，包括改名与删除；执行范围可以选择每个账号各执行一次，或任一账号执行过就跳过，避免重复补跑。定时任务列表会显示官方定时任务的下次执行时间与各账号槽位，支持按组切换执行范围和删除。
 - **会话管理**：会话列表按官方空间分组，支持搜索全部账号的会话内容，以及按账号、时间、大小筛选；支持批量迁移与删除、导出会话记录（可选不含附件）以及从加密文件导入。
 - **删除即同步**：开启自动同步后删除会话会同步生效：删除前先预览影响范围并二次确认，确认后按来源关系同步删除其它账号的同源副本；撤销或恢复删除后，会话会重新回到所有账号。
@@ -244,13 +245,14 @@ daddy 小窗在 ChatGPT、Gemini、Claude、DeepSeek、Kimi、MiniMax 六种主�
 
 ## 自动更新
 
-- **双源更新**：支持从 Gitee 国内镜像与 GitHub 双源检查更新，Gitee 可用时优先走 Gitee 加速源，不可用或资产缺失时回退 GitHub；其余源按上次成功的源排序。Windows 安装版与便携版、macOS dmg、Linux deb 会按安装形态与架构匹配对应的安装包，并校验 SHA-256 摘要。启动时会自动检查更新，也可以在关于页手动检查更新。
-- **关于页**：提供语言切换；电脑页提供客户端数据占用统计，以及客户端临时文件、旧日志与旧同步备份清理，清理前先列出清单与大小，客户端数据与模型备份只展示不清理。
+- **更新源**：自动更新只检查本仓库 `aoaostar/workdaddy` 的 GitHub Releases。daemon 同时保留同名 Gitee 镜像源，镜像仓库可用时优先作为国内加速源，不可用或缺少资产时自动回退 GitHub；可通过 `WBSWITCH_UPDATE_REPO` 与 `WBSWITCH_GITEE_REPO` 覆盖仓库名。
+- **校验与匹配**：Windows 安装版与便携版、macOS dmg、Linux deb 会按安装形态与架构匹配对应的安装包，并校验 SHA-256 摘要；下载链接只允许来自本仓库的 GitHub / Gitee 发布地址。
+- **触发方式**：启动时会自动检查更新，也可以在关于页手动检查更新；关于页同时提供语言切换与电脑占用清理卡。
 
 ## 安全与隐私
 
 - **本机运行**：面板通过本机回环地址（`127.0.0.1`）的 CDP 与客户端通信，不修改官方安装包，不替换客户端文件。
-- **数据留存**：账号、会话、配置与备份只保存在本机数据目录（见[下载与安装](#下载与安装)），不提供云端账号同步。除客户端自身的官方接口请求与 GitHub / Gitee 更新检查外，本工具不向其它服务器上传账号或会话数据。
+- **数据留存**：账号、会话、配置与备份只保存在本机数据目录（见[下载与安装](#下载与安装)），不提供云端账号同步。除客户端自身的官方接口请求与本仓库 GitHub / Gitee 更新检查外，本工具不向其它服务器上传账号或会话数据。
 - **凭据保护**：账号备份为加密文件；从第三方导入模型配置时只读取本地 provider 配置，不执行来源配置，预览中不显示密钥明文。
 - **界面口径**：界面不显示账户积分；模型剩余百分比与重置时间来自官方，限额后的额度为反推估算，仅供参考。
 - **操作风险**：免打扰、自动签到、自动切换账号、自动关闭弹窗等能力会代替你执行部分操作，请在使用前了解影响并自行评估是否遵守相关服务条款。
@@ -280,7 +282,7 @@ daddy 小窗在 ChatGPT、Gemini、Claude、DeepSeek、Kimi、MiniMax 六种主�
 **会与其它注入插件冲突吗？**
 
 - **agy-capsule**：面向 Antigravity，数据层与 WorkDaddy 没有交集，可以同时安装。
-- **wb-capsule**：不建议与 wb-capsule 同装：它会接管 `.cr-model-selector`，导致本项目的自动选模型操作失效。
+- **wb-capsule**：不建议与 wb-capsule 同装，它会接管 `.cr-model-selector`，导致本项目的自动选模型操作失效。
 
 **为什么界面看不到账户积分？**
 
@@ -288,9 +290,9 @@ daddy 小窗在 ChatGPT、Gemini、Claude、DeepSeek、Kimi、MiniMax 六种主�
 
 ## 反馈与贡献
 
-- 问题反馈：[GitHub Issues](https://github.com/M87shaonv/workdaddy-M87/issues) · [Gitee Issues](https://gitee.com/M87monster/workdaddy-M87/issues)
+- 问题反馈：[GitHub Issues](https://github.com/aoaostar/workdaddy/issues)
 - 提交问题时请附上：WorkDaddy 版本号、操作系统版本、问题现象与复现步骤、相关截图。粘贴日志或截图前请先去除账号、token、cookie 等敏感信息。
-- 欢迎提交 Pull Request，建议先通过 Issue 说明要解决的问题；提交前请按[开发与构建](#开发与构建)运行语法与测试检查。发布说明、贡献者约定与测试命令见文末。
+- 欢迎提交 Pull Request，建议先通过 Issue 说明要解决的问题；提交前请按[开发与构建](#开发与构建)运行语法与测试检查。
 
 ## 致谢
 
@@ -345,11 +347,11 @@ git config core.hooksPath .githooks
 ### 构建命令
 
 ```powershell
-# Windows 原生启动器（需要 Go 1.24+）
-powershell -File scripts/build-windows-native.ps1
+# Windows 原生启动器（需要 Go 1.24+，pwsh 7）
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows-native.ps1
 
 # 四个产品全量构建（需要 Git Bash、Inno Setup 6、Python、Go）
-powershell -File scripts/build-win-release.ps1 -Version 5.2.0.13
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-win-release.ps1 -Version 5.2.0.13
 
 # 只打一个产品的便携包（不清理 release/）
 WORKDADDY_BUILD_PROFILE=codebuddy-cn bash scripts/build-win-zip.sh
@@ -363,7 +365,10 @@ bash scripts/build-mac-dmg.sh
 
 ### 贡献者约定
 
+- **自动编译并提交**：每次修改后都必须自动执行语法检查、门禁、单元测试与可用的编译/构建步骤，全部通过后立即提交并推送到本仓库；具体流程与工具链缺失时的处理方式见 `AGENTS.md`。
 - `release/` 是产物目录，修改必须落在 `scripts/` 后重新构建。全量构建会先清理旧产物，单产品打包默认不清场。
-- 界面文案只写状态、数值和操作，不写机制解释；`scripts/test/build-and-bridge.test.js` 会检查新增文案。
-- 版本发布说明写在 `docs/releases/v<版本>.md`，并须遵循统一格式：一级标题为版本号（如 `# v5.2.0.12`），其下依次且仅含 `## 更新` 与 `## 修复` 两个板块，内容只写本次变更；格式不符时发布流水线会拒绝该文件并中止发布。发布流水线检测到该文件且格式正确时，会优先将它作为 GitHub Release 的说明正文，缺失或内容为空时沿用 GitHub 自动生成的说明。CI 只发布 GitHub Release；Gitee 发行版在 GitHub 发布完成后由本地脚本沿用发行版说明并上传校验文件：`node scripts/gitee-publish-local.js --version <版本>`（需要 `GITEE_TOKEN` 环境变量或本地令牌文件，`--dry-run` 可先预览）。
+- 界面文案只写状态、数值和操作，不写机制解释；`scripts/test/build-and-bridge.test.js` 会检查新增文案，英文翻译同步写入 `scripts/inject.js` 的 `WBS_I18N_EN`。
+- 版本发布说明写在 `docs/releases/v<版本>.md`，并须遵循统一格式：一级标题为版本号（如 `# v5.2.0.13`），其下依次且仅含 `## 更新` 与 `## 修复` 两个板块，内容只写本次变更；格式不符时发布流水线会拒绝该文件并中止发布。发布流水线检测到该文件且格式正确时，会优先将它作为 GitHub Release 的说明正文，缺失或内容为空时沿用 GitHub 自动生成的说明。
+- 发布流水线只发布 GitHub Release；如需同步 Gitee 发行版，在 GitHub 发布完成后由本地脚本执行：`node scripts/gitee-publish-local.js --version <版本>`（默认读取本仓库 `aoaostar/workdaddy` 的 GitHub Release，可用 `--repo <owner/repo>` 或 `GITEE_REPO` 指定 Gitee 镜像仓库；`--dry-run` 可先预览；需要 `GITEE_TOKEN` 环境变量或本地令牌文件）。
+- 仓库与更新检查、安装器链接、发布脚本统一指向本仓库 `aoaostar/workdaddy`，不要引入旧仓库或第三方仓库地址。
 - `scripts/node_modules/ws` 是唯一内置依赖。新增依赖时同时提交 `package.json` 和锁文件。

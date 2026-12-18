@@ -196,7 +196,7 @@ Version: $VERSION
 Section: utils
 Priority: optional
 Architecture: $DEB_ARCH
-Maintainer: WorkDaddy Maintainers <M87shaonv@users.noreply.github.com>
+Maintainer: WorkDaddy Maintainers <86001674+aoaostar@users.noreply.github.com>
 Depends: libc6 (>= 2.28), libstdc++6, bash, curl, ca-certificates, procps, util-linux, xdg-utils, zenity
 Description: $display_name desktop enhancement for WorkBuddy
  Local CDP integration for the separately installed $display_name client.

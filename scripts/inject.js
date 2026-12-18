@@ -5265,6 +5265,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     '旧备份 {n}': 'Old backup {n}',
     '已清理 {n} 个旧日志 释放 {size}': 'Cleaned {n} old logs, freed {size}',
     '已清理 {n} 个旧备份 释放 {size}': 'Cleaned {n} old backups, freed {size}',
+    '刷新同步账号信息': 'Refresh account info',
+    '已同步 {n} 个账号 更新 {m} 个昵称': 'Synced {n} account(s), updated {m} nickname(s)',
+    '已同步 {n} 个账号 更新 {m} 个昵称 {f} 个失败': 'Synced {n} account(s), updated {m} nickname(s), {f} failed',
+    '已同步 {n} 个账号 昵称已是最新': 'Synced {n} account(s); nicknames already up to date',
+    '同步失败 {n} 个账号 可稍后重试': 'Failed to sync {n} account(s). Try again later.',
+    '同步账号信息失败 ': 'Failed to sync account info: ',
   };
   function wbsSystemLanguage() {
     var value = String((navigator && (navigator.language || navigator.userLanguage)) || '').toLowerCase();
@@ -19383,6 +19389,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         '<div class="wbs-acct-actions">' +
         '<button class="wbs-acct-io wbs-acct-icon" type="button" data-act="account-sort" title="积分过期排序" aria-label="排序方式">' + ACCOUNT_SORT_ICON + '</button>' +
         '<button class="wbs-acct-io wbs-acct-icon" type="button" data-act="token-stats" title="用量统计" aria-label="用量统计">' + TOKEN_STATS_ICON + '</button>' +
+        '<button class="wbs-acct-io wbs-acct-icon" type="button" data-act="sync-info" title="刷新同步账号信息" aria-label="刷新同步账号信息">' + USAGE_REFRESH_ICON + '</button>' +
         '<button class="wbs-acct-io wbs-acct-icon" type="button" data-act="export" title="选择账号并输入密码后导出备份" aria-label="导出账号">' + EXPORT_ICON + '</button>' +
         '<button class="wbs-acct-io wbs-acct-icon" type="button" data-act="import" title="从加密导出文件导入账号备份" aria-label="导入账号">' + IMPORT_ICON + '</button>' +
         '<button class="wbs-acct-io wbs-acct-icon" type="button" data-act="bridge" title="从其他产品导入已登录账号" aria-label="账号互通">' + BRIDGE_ICON + '</button>' +
@@ -19418,6 +19425,38 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       });
       var bridgeButton = root.querySelector('[data-act="bridge"]');
       if (bridgeButton) bridgeButton.addEventListener('click', function () { openAccountBridgeModal(); });
+      var syncInfoButton = root.querySelector('[data-act="sync-info"]');
+      if (syncInfoButton) {
+        syncInfoButton.addEventListener('click', function () {
+          if (syncInfoButton.disabled) return;
+          syncInfoButton.disabled = true;
+          syncInfoButton.classList.add('is-syncing');
+          api('/api/accounts/sync-info', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+          }).then(function (r) {
+            var total = Number(r && r.total) || 0;
+            var updated = Number(r && r.updated) || 0;
+            var failed = Number(r && r.failed) || 0;
+            if (failed > 0) {
+              var message = updated > 0
+                ? '已同步 ' + total + ' 个账号 更新 ' + updated + ' 个昵称 ' + failed + ' 个失败'
+                : '同步失败 ' + failed + ' 个账号 可稍后重试';
+              toast(message, true, root);
+            } else if (updated > 0) {
+              toast('已同步 ' + total + ' 个账号 更新 ' + updated + ' 个昵称', false, root);
+            } else {
+              toast('已同步 ' + total + ' 个账号 昵称已是最新', false, root);
+            }
+            if (updated > 0) return refresh();
+            return null;
+          }).catch(function (e) {
+            toast('同步账号信息失败 ' + ((e && e.message) || e), true, root);
+          }).finally(function () {
+            syncInfoButton.disabled = false;
+            syncInfoButton.classList.remove('is-syncing');
+          });
+        });
+      }
       root.querySelector('#wbs-import-file').addEventListener('change', onImportFile);
     }
 
@@ -22479,12 +22518,12 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       }
       function showAutomationDiscoveryGuide() {
         var mask = document.createElement('div'); mask.id = 'wbs-auto-discovery-guide'; mask.className = 'wbs-modal-mask wbs-usage-modal-mask wbs-auto-dialog-mask';
-        mask.innerHTML = '<div class="wbs-modal wbs-auto-guide-modal" role="dialog" aria-modal="true" aria-labelledby="wbs-auto-guide-title"><div class="wbs-auto-modal-head"><div class="wbs-modal-title" id="wbs-auto-guide-title">提交公开任务</div><button class="wbs-auto-modal-close" type="button" data-auto-close title="关闭" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div><div class="wbs-auto-guide-body"><p>收录 GitHub 和 Gitee 公开仓库 参考 <button type="button" class="wbs-auto-textbtn" data-auto-discovery-example>M87shaonv/workdaddy-M87</button> </p><p>将任务 JSON 放在 tasks/ 目录 并在仓库描述中加入 WorkDaddyAutomationRepository </p></div><div class="wbs-modal-actions"><button class="wbs-modal-btn wbs-modal-ok" type="button" data-auto-discovery-example>查看示例仓库</button></div></div>';
-        mask.querySelector('.wbs-auto-guide-body').innerHTML = '<p>收录 GitHub 和 Gitee 公开仓库 参考 <button type="button" class="wbs-auto-textbtn" data-auto-discovery-example>M87shaonv/workdaddy-M87</button> </p><ol><li>克隆示例仓库 <code>git clone https://github.com/M87shaonv/workdaddy-M87.git</code></li><li>删除 <code>tasks/</code> 目录中不需要的示例任务 </li><li>把你的自动化任务 JSON 放进 <code>tasks/</code> 目录 </li><li>提交改动并推送到 GitHub 或 Gitee </li><li>在仓库简介中加入关键词 <code>WorkDaddyAutomationRepository</code> </li></ol>';
+        mask.innerHTML = '<div class="wbs-modal wbs-auto-guide-modal" role="dialog" aria-modal="true" aria-labelledby="wbs-auto-guide-title"><div class="wbs-auto-modal-head"><div class="wbs-modal-title" id="wbs-auto-guide-title">提交公开任务</div><button class="wbs-auto-modal-close" type="button" data-auto-close title="关闭" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg></button></div><div class="wbs-auto-guide-body"><p>收录 GitHub 和 Gitee 公开仓库 参考 <button type="button" class="wbs-auto-textbtn" data-auto-discovery-example>aoaostar/workdaddy</button> </p><p>将任务 JSON 放在 tasks/ 目录 并在仓库描述中加入 WorkDaddyAutomationRepository </p></div><div class="wbs-modal-actions"><button class="wbs-modal-btn wbs-modal-ok" type="button" data-auto-discovery-example>查看示例仓库</button></div></div>';
+        mask.querySelector('.wbs-auto-guide-body').innerHTML = '<p>收录 GitHub 和 Gitee 公开仓库 参考 <button type="button" class="wbs-auto-textbtn" data-auto-discovery-example>aoaostar/workdaddy</button> </p><ol><li>克隆示例仓库 <code>git clone https://github.com/aoaostar/workdaddy.git</code></li><li>删除 <code>tasks/</code> 目录中不需要的示例任务 </li><li>把你的自动化任务 JSON 放进 <code>tasks/</code> 目录 </li><li>提交改动并推送到 GitHub 或 Gitee </li><li>在仓库简介中加入关键词 <code>WorkDaddyAutomationRepository</code> </li></ol>';
         mountAutomationModal(mask);
         mask.addEventListener('click', function (event) {
           if (!event.target.closest || !event.target.closest('[data-auto-discovery-example]')) return;
-          api('/api/open-url', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://github.com/M87shaonv/workdaddy-M87' }) }).catch(function (error) { toast(error.message || '无法打开仓库', true, root); });
+          api('/api/open-url', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://github.com/aoaostar/workdaddy' }) }).catch(function (error) { toast(error.message || '无法打开仓库', true, root); });
         });
       }
       function showAutomationDiscovery() {
@@ -33181,11 +33220,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
           '<div class="wbs-about-desc">' + esc(WBS_BRAND) + ' 本机回环 CDP 注入 多账号备份 会话同步 免打扰模式 主题外观 账号与配置留在本机</div>' +
           '<div class="wbs-about-support">' +
             '<span class="wbs-about-support-text" title="如果 ' + escAttr(WBS_BRAND) + ' 对你有帮助 欢迎在 GitHub 点个 Star 你的支持会让这个小项目持续更新 ">如果 ' + esc(WBS_BRAND) + ' 对你有帮助 欢迎在 GitHub 点个 Star 你的支持会让这个小项目持续更新 </span>' +
-            '<a class="wbs-about-feedback" id="wbs-about-issues" href="https://github.com/M87shaonv/workdaddy-M87/issues" target="_blank" rel="noopener" title="去 GitHub Issues 反馈问题">' +
+            '<a class="wbs-about-feedback" id="wbs-about-issues" href="https://github.com/aoaostar/workdaddy/issues" target="_blank" rel="noopener" title="去 GitHub Issues 反馈问题">' +
               '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
               '<span>问题反馈</span>' +
             '</a>' +
-            '<a class="wbs-about-ghbtn" id="wbs-about-repo" href="https://github.com/M87shaonv/workdaddy-M87" target="_blank" rel="noopener" aria-label="在 GitHub 上给 ' + escAttr(WBS_BRAND) + ' 点 Star" title="在 GitHub 上给 ' + escAttr(WBS_BRAND) + ' 点 Star">' +
+            '<a class="wbs-about-ghbtn" id="wbs-about-repo" href="https://github.com/aoaostar/workdaddy" target="_blank" rel="noopener" aria-label="在 GitHub 上给 ' + escAttr(WBS_BRAND) + ' 点 Star" title="在 GitHub 上给 ' + escAttr(WBS_BRAND) + ' 点 Star">' +
               '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .3z"/></svg>' +
             '</a>' +
           '</div>' +
@@ -35883,7 +35922,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         setTimeout: setBuildTimeout, clearTimeout: function (id) { clearTimeout(id); },
         openWebsite: function () {
           api('/api/open-url', { method: 'POST', headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ url: 'https://github.com/M87shaonv/workdaddy-M87' })
+            body: JSON.stringify({ url: 'https://github.com/aoaostar/workdaddy' })
           }).catch(function (e) { toast('打开项目主页失败: ' + (e.message || e), true, root); });
         },
         unlockDebug: function () {
@@ -40036,6 +40075,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         ['credits', 'creditSegments', 'creditUnlimited', 'dailyProgress', 'growthTodayActive'].forEach(function (key) {
           if (account[key] === undefined && cached[key] !== undefined) account[key] = cached[key];
         });
+        // 昵称可能因取钥失败/文件改写暂时读不到：不能拿空值或「(已加密)」占位
+        // 把上一轮已显示的昵称抹掉，等同步或下次刷新恢复再覆盖。
+        if ((!account.nickname || account.nickname === '(已加密)') && cached.nickname && cached.nickname !== '(已加密)') {
+          account.nickname = cached.nickname;
+        }
         // An expired identity must never inherit a previous balance. The
         // creditExpired marker is only carried by an explicit fresh response;
         // otherwise a later metadata refresh may retry a recovered account.
@@ -41210,6 +41254,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       account = account || {};
       var note = String(account.note || '').trim();
       var nickname = String(account.nickname || '').trim();
+      // 取钥失败时的占位串不是昵称：按缺失处理，回落到手机号/UIN/uid。
+      if (nickname === '(已加密)') nickname = '';
       var phone = String(account.phone || '').trim();
       var label = note || phone || (looksOfficiallyMasked(nickname) ? '' : nickname) ||
         String(account.uin || '').trim() || String(account.uid || '').trim() || '(未命名)';
@@ -41232,6 +41278,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       var label = accountDisplayName(merged, state.mask);
       if (local) return label;
       var nickname = String(source.nickname || '').trim();
+      if (nickname === '(已加密)') nickname = '';
       if (String(label) === String(source.uid || '') && nickname) return state.mask ? maskAccountName(nickname) : nickname;
       return label;
     }
@@ -41350,6 +41397,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         if (!value) continue;
         // 未脱敏时官方脱敏昵称（173****4325）不能当明文顶在名字上，退回下一个候选。
         if (!masked && looksOfficiallyMasked(value)) continue;
+        // 取钥失败的占位串不是真实昵称，同样退回下一个候选。
+        if (value === '(已加密)') continue;
         label = value;
         break;
       }
@@ -44247,6 +44296,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     '.wbs-acct-io{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 8px;border:1px solid var(--wb-border-subtle,#e6e6e6);border-radius:7px;background:var(--wb-bg-tertiary,#fafafa);color:var(--wb-color-text-secondary,#555);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit;min-width:0;line-height:1.2}',
     '.wbs-acct-io:hover{background:var(--wb-bg-hover,#f0f0f0);border-color:var(--wb-border-default,#d5d5d5)}',
     '.wbs-acct-io svg{flex-shrink:0}',
+    '.wbs-acct-io:disabled{opacity:.55;cursor:default}',
+    '.wbs-acct-io.is-syncing svg{transform-origin:center;animation:wbs-spin-rotate .9s linear infinite}',
     '.wbs-acct-io span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     // 账号池互通弹窗：列出其他产品已保存的登录态，导入按钮靠右
     '.wbs-modal.wbs-account-bridge-modal{box-sizing:border-box;width:380px;max-width:calc(100% - 28px)}',

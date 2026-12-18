@@ -81,7 +81,7 @@ function fakeRelease(overrides = {}) {
 test('参数解析与令牌来源', () => {
   const defaults = parseArgs([], {});
   assert.equal(defaults.version, '');
-  assert.equal(defaults.repo, 'M87monster/workdaddy-M87');
+  assert.equal(defaults.repo, 'aoaostar/workdaddy');
   assert.equal(defaults.keep, '1');
   assert.equal(defaults.verify, true);
   assert.equal(defaults.dryRun, false);
@@ -284,10 +284,10 @@ test('Gitee 令牌校验返回属主并拒绝无效令牌', async () => {
     token: 'tok',
     fetchImpl: async (url) => {
       assert.match(url, /\/user\?access_token=tok$/);
-      return new Response(JSON.stringify({ login: 'M87monster' }), { status: 200 });
+      return new Response(JSON.stringify({ login: 'aoaostar' }), { status: 200 });
     },
   });
-  assert.equal(login, 'M87monster');
+  assert.equal(login, 'aoaostar');
   await assert.rejects(
     fetchGiteeLogin({
       api: 'https://gitee.test/api/v5',
@@ -317,7 +317,7 @@ test('预演入口不要求令牌且不触发 Gitee 请求', async () => {
     errorLog: (line) => errors.push(line),
     env: {},
     fetchImpl: async (url) => {
-      assert.match(url, /api\.github\.com\/repos\/M87shaonv\/workdaddy-M87\/releases\/tags\/v5\.2\.0\.10$/);
+      assert.match(url, /api\.github\.com\/repos\/aoaostar\/workdaddy\/releases\/tags\/v5\.2\.0\.10$/);
       return new Response(JSON.stringify(fakeRelease()), { status: 200 });
     },
   });

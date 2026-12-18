@@ -71,5 +71,6 @@ scripts/WorkDaddy.ico
 # Markdown 文档：仅 README 与版本发布说明入库；spec、审查/修复报告等本地文档不纳入版本控制
 *.md
 !README.md
+!AGENTS.md
 !docs/releases/
 !docs/releases/*.md

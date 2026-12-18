@@ -24,7 +24,7 @@
 //
 // 用法（本地发布请用 scripts/gitee-publish-local.js，它会准备资产与令牌）：
 //   GITEE_TOKEN=xxx node scripts/gitee-release-sync.js \
-//     --repo M87monster/workdaddy-M87 --tag v5.2.0.10 --version 5.2.0.10 \
+//     --repo aoaostar/workdaddy --tag v5.2.0.10 --version 5.2.0.10 \
 //     --asset-dir release --platforms windows,macos --keep 1
 //
 // 退出码：0 成功；2 参数、校验或接口失败；3 超出 Gitee 附件配额。
@@ -36,7 +36,7 @@ const https = require('node:https');
 const crypto = require('node:crypto');
 
 const DEFAULT_API = 'https://gitee.com/api/v5';
-const DEFAULT_REPO = 'M87monster/workdaddy-M87';
+const DEFAULT_REPO = 'aoaostar/workdaddy';
 // Windows 12 个加 macOS 4 个 dmg 合计约 741MB，落在 1GB 配额内；
 // 再叠加 Linux 的 8 个 deb 就是 1.02GB，必然超限，所以默认不含 Linux。
 const DEFAULT_PLATFORMS = 'windows,macos';

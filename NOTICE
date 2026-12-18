@@ -6,7 +6,7 @@ The upstream 1.2.23 distribution was released under AGPL-3.0-or-later; its
 original license notice is preserved unchanged in LICENSE (verified: the file
 has not been modified since this repository's initial import). The source was
 reconstructed from the locally installed 1.2.23 distribution and is maintained
-at https://github.com/M87shaonv/workdaddy-M87.
+at https://github.com/aoaostar/workdaddy.
 
 Modifications made by the maintainer of this repository:
 - 2026-12-04: Fixed WorkBuddy 5.12+ versioned-install decryption key discovery,
