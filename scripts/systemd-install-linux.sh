@@ -81,7 +81,7 @@ mkdir -p "$UNIT_DIR" "$DATA_DIR"
   cat <<EOF
 [Unit]
 Description=WorkDaddy daemon (${PROFILE})
-Documentation=https://github.com/M87shaonv/workdaddy-M87
+Documentation=https://github.com/aoaostar/workdaddy
 # 图形会话起来后再启动：守护进程打开独立应用窗口需要图形会话环境
 After=graphical-session.target
 PartOf=graphical-session.target

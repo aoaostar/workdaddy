@@ -6,9 +6,9 @@
 
 > **非官方开源项目**：WorkDaddy-M87 是 WorkDaddy / CodeDaddy 桌面端增强工具的社区维护版，与 WorkBuddy、WorkBuddy Code 官方及其团队无隶属关系，也未经其背书或赞助。项目以独立桌面应用运行面板，不向官方客户端注入脚本，不修改官方安装包；账号、会话与配置全部保存在本机。WorkBuddy、CodeBuddy 及相关名称、标识与资源归其权利人所有。
 
-[**下载最新版**](https://github.com/M87shaonv/workdaddy-M87/releases) · [Gitee 发行版](https://gitee.com/M87monster/workdaddy-M87/releases) · [CLI 插件](#官方-codebuddy-cli-插件) · [常见问题](#常见问题) · [开发与构建](#开发与构建)
+[**下载最新版**](https://github.com/aoaostar/workdaddy/releases) · [CLI 插件](#官方-codebuddy-cli-插件) · [常见问题](#常见问题) · [开发与构建](#开发与构建)
 
-- 仓库 [M87shaonv/workdaddy-M87](https://github.com/M87shaonv/workdaddy-M87) · 镜像 [M87monster/workdaddy-M87](https://gitee.com/M87monster/workdaddy-M87)
+- 仓库 [aoaostar/workdaddy](https://github.com/aoaostar/workdaddy)
 - 当前版本：`5.2.0.23`，`DAEMON_BUILD_ID = release-5.2.0.23-standalone-app`
 - 支持平台：Windows 10/11、macOS 11+、Linux amd64 / arm64
 - 支持产品：Workbuddy、Workbuddy国际版、Workbuddy Code、Workbuddy Code国际版、Workbuddy Code CLI
@@ -37,8 +37,7 @@ Windows 使用原生启动器内嵌 WebView2，macOS 与 Linux 使用系统 Chro
 
 ## 下载与安装
 
-- **GitHub Releases**：[下载安装包](https://github.com/M87shaonv/workdaddy-M87/releases)
-- **Gitee 发行版**：[下载安装包](https://gitee.com/M87monster/workdaddy-M87/releases)
+- **GitHub Releases**：[下载安装包](https://github.com/aoaostar/workdaddy/releases)
 
 | 平台 | 安装包 |
 | --- | --- |
@@ -75,16 +74,14 @@ Windows 5.2.0.20 起支持轻量运行时更新：清单提供 `runtime` 包时�
 **Windows PowerShell**：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/M87shaonv/workdaddy-M87/master/scripts/install-codebuddy-cli-plugin.ps1 | iex"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/aoaostar/workdaddy/main/scripts/install-codebuddy-cli-plugin.ps1 | iex"
 ```
 
 **macOS / Linux**：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/M87shaonv/workdaddy-M87/master/scripts/install-codebuddy-cli-plugin.sh | bash
+curl -fsSL https://raw.githubusercontent.com/aoaostar/workdaddy/main/scripts/install-codebuddy-cli-plugin.sh | bash
 ```
-
-GitHub 访问不畅时，可将地址中的 `raw.githubusercontent.com` 换成 `gitee.com/M87monster/workdaddy-M87/raw/master`
 
 在便携包或客户端安装目录内运行命令时会自动使用包内桥接脚本，也可设置环境变量 `WDD_BRIDGE` 指定 `scripts/codebuddy-cli-bridge.js` 路径
 
@@ -130,7 +127,7 @@ GitHub 访问不畅时，可将地址中的 `raw.githubusercontent.com` 换成 `
 
 ## 反馈与贡献
 
-- **问题反馈**：[GitHub Issues](https://github.com/M87shaonv/workdaddy-M87/issues) 或 [Gitee Issues](https://gitee.com/M87monster/workdaddy-M87/issues)
+- **问题反馈**：[GitHub Issues](https://github.com/aoaostar/workdaddy/issues)
 - **问题信息**：请附版本号、系统版本、问题现象与复现步骤，日志与截图请先去除账号、token、cookie 等敏感信息
 - **参与贡献**：欢迎提交 Pull Request；如果这个项目对你有帮助，欢迎 Star 支持
 
@@ -182,6 +179,8 @@ bash scripts/build-mac-dmg.sh
 
 发布说明写在 `docs/releases/v<版本>.md`，包含更新与修复两节
 
-双击 `Publish-Gitee.cmd` 可本地构建并发布 Gitee 发行版。
+- **自动编译并提交**：每次修改后都必须自动执行语法检查、门禁、单元测试与可用的编译/构建步骤，全部通过后立即提交并推送到本仓库；具体流程与工具链缺失时的处理方式见 `AGENTS.md`。
+- 版本发布说明写在 `docs/releases/v<版本>.md`（`# v<版本>` 下仅 `## 更新` 与 `## 修复` 两个板块）。
+- 仓库链接、更新检查、安装器与发布脚本统一指向本仓库 `aoaostar/workdaddy`，不要引入旧仓库或第三方仓库地址。
 
 </details>

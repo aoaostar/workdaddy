@@ -38,7 +38,7 @@ function fakeRelease(overrides = {}) {
 
 test('参数解析与令牌来源', () => {
   const defaults = parseArgs([], {});
-  assert.deepEqual([defaults.version, defaults.repo, defaults.keep, defaults.verify, defaults.dryRun], ['', 'M87monster/workdaddy-M87', '1', true, false]);
+  assert.deepEqual([defaults.version, defaults.repo, defaults.keep, defaults.verify, defaults.dryRun], ['', 'aoaostar/workdaddy', '1', true, false]);
   const parsed = parseArgs([
     '--version', VERSION, '--replace-existing', '--from-github',
     '--asset-dir', 'a', '--asset-dir', 'b', '--skip-refs', '--no-verify', '--dry-run',
@@ -153,10 +153,14 @@ test('标签与分支同步：同提交跳过、缺失推送、不同提交拒�
 
 test('远端校验：Gitee 令牌属主与 GitHub Release 错误', async () => {
   const login = await fetchGiteeLogin({
-    api: 'https://gitee.test/api/v5', token: 'tok',
-    fetchImpl: async (url) => { assert.match(url, /\/user\?access_token=tok$/); return new Response(JSON.stringify({ login: 'M87monster' }), { status: 200 }); },
+    api: 'https://gitee.test/api/v5',
+    token: 'tok',
+    fetchImpl: async (url) => {
+      assert.match(url, /\/user\?access_token=tok$/);
+      return new Response(JSON.stringify({ login: 'aoaostar' }), { status: 200 });
+    },
   });
-  assert.equal(login, 'M87monster');
+  assert.equal(login, 'aoaostar');
   await assert.rejects(
     fetchGiteeLogin({ api: 'https://gitee.test/api/v5', token: 'bad', fetchImpl: async () => new Response(JSON.stringify({ message: 'invalid token' }), { status: 401 }) }),
     /Gitee 令牌校验失败，HTTP 401/
@@ -173,7 +177,7 @@ test('入口：预演不要求令牌，缺少令牌时给出配置路径', async
   const code = await main(['--version', VERSION, '--dry-run'], {
     log: (line) => logs.push(line), errorLog: (line) => errors.push(line), env: {},
     fetchImpl: async (url) => {
-      assert.match(url, /api\.github\.com\/repos\/M87shaonv\/workdaddy-M87\/releases\/tags\/v5\.2\.0\.10$/);
+      assert.match(url, /api\.github\.com\/repos\/aoaostar\/workdaddy\/releases\/tags\/v5\.2\.0\.10$/);
       return new Response(JSON.stringify(fakeRelease()), { status: 200 });
     },
   });

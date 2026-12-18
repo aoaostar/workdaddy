@@ -60,7 +60,7 @@ function releaseOf(version, names) {
     tag_name: 'v' + version,
     assets: names.map((name) => ({
       name,
-      browser_download_url: 'https://github.com/M87shaonv/workdaddy-M87/releases/download/v' + version + '/' + name,
+      browser_download_url: 'https://github.com/aoaostar/workdaddy/releases/download/v' + version + '/' + name,
     })),
   };
 }
@@ -390,4 +390,45 @@ test('轻量更新包构建与发布流水线校验', () => {
   assert.match(workflow, /Runtime-\$version\.zip/);
   assert.match(workflow, /scripts\/runtime\/node\/node\.exe/);
   assert.match(workflow, /release\/windows\/\*-Runtime-\*\.zip/);
+});
+
+// 本仓库的更新源统一指向 aoaostar/workdaddy；Gitee 镜像暂时没有 Release 时接口返回 404，
+// 进入 6 小时静默冷却，避免每次启动刷「检查更新失败」。
+test('更新源只指向本仓库，404 静默冷却且不参与源全不可用判定', () => {
+  assert.match(daemon, /WBSWITCH_UPDATE_REPO \|\| 'aoaostar\/workdaddy'/, 'GitHub 更新源必须是本仓库 aoaostar/workdaddy');
+  assert.match(daemon, /WBSWITCH_GITEE_REPO \|\| 'aoaostar\/workdaddy'/, 'Gitee 镜像默认必须是本仓库同名仓库');
+  assert.doesNotMatch(daemon, /M87shaonv|M87monster|workdaddy-M87/, '更新检查不能再关联旧仓库');
+  assert.match(daemon, /const UPDATE_SOURCE_EMPTY_COOLDOWN = 6 \* 3600 \* 1000;/, '404 源需要冷却窗口');
+  assert.match(daemon, /function isUpdateSourceEmpty\(error\)/, '404 必须单独分类');
+  assert.match(daemon, /updateDebug\('check-source-empty'/, '404 只记录调试日志，不写失败日志');
+  assert.match(daemon, /updateSourceCooldowns\[source\.id\] = Date\.now\(\) \+ UPDATE_SOURCE_EMPTY_COOLDOWN/, '404 后必须记住并跳过该源');
+  assert.match(daemon, /sourceCooldowns: updateSourceCooldowns/, '冷却状态要随缓存落盘');
+  assert.match(daemon, /for \(const candidate of candidates\) \{\n\s*if \(candidate && candidate\.source\) delete updateSourceCooldowns\[candidate\.source\.id\];/,
+    '所有正常返回 Release 的源都必须解除冷却（不能只解除最终被选中的那个）');
+});
+
+test('仓库链接、安装器与发布脚本统一指向本仓库', () => {
+  const repoFiles = [
+    'README.md',
+    'NOTICE',
+    'scripts/win/workdaddy.iss',
+    'scripts/systemd-install-linux.sh',
+    'scripts/build-linux-deb.sh',
+    'scripts/gitee-publish-local.js',
+    'scripts/gitee-release-sync.js',
+    '.github/workflows/release-windows.yml',
+    '.github/workflows/macos-rerun.yml',
+  ];
+  for (const rel of repoFiles) {
+    assert.doesNotMatch(
+      readSource('..', ...rel.split('/')),
+      /M87shaonv|M87monster|workdaddy-M87/,
+      rel + ' 不能残留旧仓库地址'
+    );
+  }
+  assert.match(readSource('..', 'README.md'), /https:\/\/github\.com\/aoaostar\/workdaddy/, 'README 必须指向本仓库');
+  assert.match(readSource('..', 'README.md'), /AGENTS\.md/, 'README 必须说明自动编译提交约定');
+  assert.match(readSource('win', 'workdaddy.iss'), /AppUrl "https:\/\/github\.com\/aoaostar\/workdaddy"/, '安装器主页必须指向本仓库');
+  assert.match(readSource('gitee-publish-local.js'), /GITHUB_REPO = 'aoaostar\/workdaddy'/, 'Gitee 发布必须读取本仓库 Release');
+  assert.match(readSource('..', '.github', 'workflows', 'release-windows.yml'), /github\.token/, '发布流水线必须使用当前仓库令牌');
 });

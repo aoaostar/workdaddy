@@ -39,7 +39,7 @@
   #define IconFile "WorkDaddy.ico"
 #endif
 
-#define AppUrl "https://github.com/M87shaonv/workdaddy-M87"
+#define AppUrl "https://github.com/aoaostar/workdaddy"
 
 [Setup]
 AppId={#AppGuid}
@@ -49,7 +49,7 @@ AppVerName={#ProductName} {#AppVersion}
 AppPublisher={#ProductName} 团队
 AppPublisherURL={#AppUrl}
 AppSupportURL={#AppUrl}
-AppUpdatesURL=https://github.com/M87shaonv/workdaddy-M87/releases
+AppUpdatesURL=https://github.com/aoaostar/workdaddy/releases
 DefaultDirName={localappdata}\Programs\{#ProductName}
 DefaultGroupName={#ProductName}
 DisableProgramGroupPage=yes
