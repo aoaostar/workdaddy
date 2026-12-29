@@ -63,7 +63,7 @@ function sandboxFor(dir, { first, mirrors, checksumsUrl, existingPart, existingO
 
 function divergentMirrors(githubBytes, giteeBytes, overrides = {}) {
   const mirror = (source, bytes) => Object.assign({
-    source, assetName, bytes, url: urlOf(source === 'github' ? 'github.com' : 'gitee.com'),
+    source, assetName, bytes, url: urlOf(source === 'github' ? 'github.com' : 'objects.githubusercontent.com'),
     checksumsUrl: `https://${source === 'github' ? 'github.com' : 'gitee.com'}/o/r/releases/download/${tag}/SHA256SUMS.txt`,
     size: bytes.length, sha256: hashOf(bytes),
   }, overrides[source] || {});
@@ -83,7 +83,7 @@ test('两个源分别构建哈希不同：GitHub 中断后换 Gitee 必须丢弃
   });
   const result = await box.run();
   assert.equal(box.calls.length, 2, '第二次尝试必须换到 Gitee');
-  assert.ok(box.calls[1].url.includes('gitee.com'));
+  assert.ok(box.calls[1].url.includes('objects.githubusercontent.com'));
   assert.equal(box.calls[1].existing, 0, 'GitHub 的残卷不得接到 Gitee 的字节前续传');
   assert.equal(hashOf(fs.readFileSync(result)), hashOf(giteeBytes), '落盘的必须是完整的一份 Gitee 包');
   assert.equal(box.updateState.assetSha256, hashOf(giteeBytes), '安装前复核使用的必须是实际下载那一份的哈希');

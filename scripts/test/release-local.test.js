@@ -1,13 +1,13 @@
 'use strict';
 
-// 本地发布入口：参数解析、Git Bash 定位、构建后发布编排与发布说明校验。
+// 本地构建入口：参数解析、Git Bash 定位、构建编排与发布说明校验。
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { parseArgs, findGitBash, isWslBash, buildWindowsCommand, publishArgs, main } = require('../release-local.js');
+const { parseArgs, findGitBash, isWslBash, buildWindowsCommand, main } = require('../release-local.js');
 const { resolveReleaseNotes, validateReleaseNotes } = require('../release-notes.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -25,16 +25,13 @@ function writeNotes(root, version, content) {
   fs.writeFileSync(path.join(dir, `v${version}.md`), content);
 }
 
-test('parseArgs 解析构建与发布选项并拒绝未知参数与缺值', () => {
-  const options = parseArgs([
-    '--version', '5.2.0.14', '--dry-run', '--replace-existing', '--skip-refs', '--no-verify',
-    '--keep', '2', '--repo', 'owner/repo', '--git-bash', 'C:\\Git\\bin\\bash.exe',
-  ], {});
+test('parseArgs 解析构建选项并拒绝 Gitee 发布参数、未知参数与缺值', () => {
+  const options = parseArgs(['--version', '5.2.0.23', '--no-build', '--git-bash', 'C:\\Git\\bin\\bash.exe'], {});
   assert.deepEqual(
-    [options.version, options.dryRun, options.replaceExisting, options.skipRefs, options.noVerify, options.keep, options.repo, options.gitBashPath, options.skipBuild],
-    ['5.2.0.14', true, true, true, true, '2', 'owner/repo', 'C:\\Git\\bin\\bash.exe', false]
+    [options.version, options.skipBuild, options.gitBashPath, options.help],
+    ['5.2.0.23', true, 'C:\\Git\\bin\\bash.exe', false]
   );
-  assert.throws(() => parseArgs(['--bogus'], {}), /未知参数/);
+  for (const flag of ['--repo', '--dry-run', '--from-github', '--bogus']) assert.throws(() => parseArgs([flag], {}), /未知参数/);
   assert.throws(() => parseArgs(['--version'], {}), /缺少取值/);
 });
 
@@ -57,51 +54,37 @@ test('findGitBash 优先显式路径、安装目录与 git 推导，并排除 WS
   assert.equal(findGitBash({ env: { PATH: path.dirname(gitExe) }, exists, whereGit: () => [] }), bashExe);
 });
 
-test('buildWindowsCommand 与 publishArgs 透传版本和发布开关', () => {
-  const build = buildWindowsCommand({ root: ROOT, version: '5.2.0.14', bashPath: 'C:\\Git\\bin\\bash.exe', env: {} });
+test('buildWindowsCommand 透传版本与 Git Bash 路径', () => {
+  const build = buildWindowsCommand({ root: ROOT, version: '5.2.0.23', bashPath: 'C:\\Git\\bin\\bash.exe', env: {} });
   assert.equal(build.command, 'powershell.exe');
   assert.deepEqual(build.args, [
     '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'scripts', 'build-win-release.ps1'),
-    '-Version', '5.2.0.14', '-GitBashPath', 'C:\\Git\\bin\\bash.exe',
+    '-Version', '5.2.0.23', '-GitBashPath', 'C:\\Git\\bin\\bash.exe',
   ]);
-  const options = { ...parseArgs(['--version', '5.2.0.14', '--replace-existing', '--dry-run'], {}), fromGithub: false };
-  const args = publishArgs({ root: ROOT, version: '5.2.0.14', options });
-  assert.equal(args[0], path.join(ROOT, 'scripts', 'gitee-publish-local.js'));
-  assert.equal(args[args.indexOf('--asset-dir') + 1], path.join(ROOT, 'release', 'windows'));
-  assert.ok(args.includes('--dry-run') && args.includes('--replace-existing') && !args.includes('--skip-refs'));
-  const remote = publishArgs({ root: ROOT, version: '5.2.0.14', options: { ...parseArgs(['--version', '5.2.0.14', '--from-github'], {}), fromGithub: true } });
-  assert.ok(remote.includes('--from-github') && !remote.includes('--asset-dir'));
 });
 
-test('main 先构建再发布；跳过构建、失败与版本非法分支正确', async () => {
+test('main 只执行本地 Windows 构建；--no-build、失败码与非法版本分支正确', async () => {
   const calls = [];
   const deps = (status = 0) => ({
     log: () => {}, errorLog: () => {}, env: {}, root: ROOT, findGitBash: () => 'C:\\Git\\bin\\bash.exe',
     spawnSync: (command, args) => { calls.push({ command, args }); return { status }; },
   });
-  assert.equal(await main(['--version', '5.2.0.14'], deps()), 0);
-  assert.equal(calls.length, 2);
-  assert.equal(calls[0].command, 'powershell.exe');
-  assert.ok(calls[0].args.includes('5.2.0.14') && calls[0].args.includes('C:\\Git\\bin\\bash.exe'));
-  assert.equal(calls[1].command, process.execPath);
-  assert.ok(calls[1].args.includes(path.join(ROOT, 'release', 'windows')));
-  calls.length = 0;
-  assert.equal(await main(['--version', '5.2.0.14', '--skip-build'], deps()), 0);
+  assert.equal(await main(['--version', '5.2.0.23'], deps()), 0);
   assert.equal(calls.length, 1);
-  assert.ok(calls[0].args.some((arg) => arg.includes('gitee-publish-local.js')));
+  assert.equal(calls[0].command, 'powershell.exe');
+  assert.ok(calls[0].args.includes('5.2.0.23') && calls[0].args.includes('C:\\Git\\bin\\bash.exe'));
   calls.length = 0;
-  assert.equal(await main(['--version', '5.2.0.14', '--from-github'], deps()), 0);
-  assert.ok(calls.length === 1 && calls[0].args.includes('--from-github') && !calls[0].args.includes('--asset-dir'));
-  calls.length = 0;
-  assert.equal(await main(['--version', '5.2.0.14'], deps(3)), 3);
-  assert.equal(calls.length, 1, '构建失败后不能继续发布');
-  calls.length = 0;
+  assert.equal(await main(['--version', '5.2.0.23', '--no-build'], deps()), 0);
+  assert.equal(calls.length, 0, '--no-build 不应启动子进程');
+  assert.equal(await main(['--version', '5.2.0.23'], deps(3)), 3);
+  assert.equal(calls.length, 1);
   assert.equal(await main(['--version', 'bad'], deps()), 2);
-  assert.equal(calls.length, 0);
+  assert.equal(calls.length, 1, '版本非法时不应启动子进程');
 });
 
-test('Publish-Gitee.cmd 调用本地发布入口', () => {
-  assert.match(fs.readFileSync(path.join(ROOT, 'Publish-Gitee.cmd'), 'utf8'), /scripts\\release-local\.js/);
+test('仓库内不再保留 Gitee 发布入口', () => {
+  assert.equal(fs.existsSync(path.join(ROOT, 'Publish-Gitee.cmd')), false);
+  assert.equal(fs.existsSync(path.join(ROOT, 'scripts', 'gitee-publish-local.js')), false);
 });
 
 test('合规说明文件被采用，validateReleaseNotes 校验标题与板块', (t) => {
@@ -141,7 +124,7 @@ test('格式不合规的说明文件被拒绝', (t) => {
 test('缺失或空白说明文件回退自动生成，版本号非法时报错', (t) => {
   const root = tempRoot(t);
   assert.equal(resolveReleaseNotes({ root, version: '5.2.0.12' }), '');
-  for (const content of ['   \n\t\n', '\uFEFF  \n']) {
+  for (const content of ['   \n\t\n', '﻿  \n']) {
     writeNotes(root, '5.2.0.12', content);
     assert.equal(resolveReleaseNotes({ root, version: '5.2.0.12' }), '');
   }
