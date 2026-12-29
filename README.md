@@ -2,14 +2,14 @@
 
 **给 WorkDaddy / CodeDaddy 的独立桌面面板**：多账号切换、会话同步、签到与自动化、主题外观和电脑管理都在一个窗口里。四个产品共用一套面板，分别适配 WorkBuddy、WorkBuddy AI、WorkBuddy Code CN（原 CodeBuddy CN）与 WorkBuddy Code（原 CodeBuddy）。
 
-![version](https://img.shields.io/badge/version-5.2.0.23-2f6feb) ![license](https://img.shields.io/badge/license-AGPL--3.0--or--later-3fb950) ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+![version](https://img.shields.io/badge/version-5.2.0.24-2f6feb) ![license](https://img.shields.io/badge/license-AGPL--3.0--or--later-3fb950) ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 > **非官方开源项目**：WorkDaddy-M87 是 WorkDaddy / CodeDaddy 桌面端增强工具的社区维护版，与 WorkBuddy、WorkBuddy Code 官方及其团队无隶属关系，也未经其背书或赞助。项目以独立桌面应用运行面板，不向官方客户端注入脚本，不修改官方安装包；账号、会话与配置全部保存在本机。WorkBuddy、CodeBuddy 及相关名称、标识与资源归其权利人所有。
 
 [**下载最新版**](https://github.com/aoaostar/workdaddy/releases) · [CLI 插件](#官方-codebuddy-cli-插件) · [常见问题](#常见问题) · [开发与构建](#开发与构建)
 
 - 仓库 [aoaostar/workdaddy](https://github.com/aoaostar/workdaddy)
-- 当前版本：`5.2.0.23`（`DAEMON_BUILD_ID = release-5.2.0.23-github-only-source`）
+- 当前版本：`5.2.0.24`（`DAEMON_BUILD_ID = release-5.2.0.24-github-only-source`）
 - 支持平台：Windows 10/11、macOS 11+、Linux amd64 / arm64
 - 支持产品：Workbuddy、Workbuddy国际版、Workbuddy Code、Workbuddy Code国际版、Workbuddy Code CLI
 
@@ -166,7 +166,7 @@ node --test --test-timeout=120000 scripts/test/*.test.js
 
 ```powershell
 powershell -File scripts/build-windows-native.ps1
-powershell -File scripts/build-win-release.ps1 -Version 5.2.0.23
+powershell -File scripts/build-win-release.ps1 -Version 5.2.0.24
 ```
 
 **单产品与其它平台构建**：
